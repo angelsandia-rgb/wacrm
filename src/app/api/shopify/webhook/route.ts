@@ -110,6 +110,7 @@ export async function POST(request: Request) {
         .eq('account_id', accountId).like('event_key', `${order.admin_graphql_api_id}:dropi-sync-error%`)
       if (error) return NextResponse.json({ error: 'Processing failed' }, { status: 500 })
     }
+    if (!live.length && sentToDropi(order.tags)) return handleSentToDropi(db, accountId, order)
     if (!live.length) return NextResponse.json({ ok: true, skipped: 'not shipped' })
     return handleShipping(db, accountId, {
       orderGid: order.admin_graphql_api_id, orderName: order.name,
@@ -195,6 +196,34 @@ async function handleDropiSyncError(db: SupabaseClient, accountId: string, order
     await runOrderNotificationSweep(db, accountId, eventKey)
   } catch (err) {
     console.error(`[shopify webhook] dropi sync error notice for ${order.name} (account ${accountId}) failed:`, err instanceof Error ? err.message : err)
+    return NextResponse.json({ error: 'Processing failed' }, { status: 500 })
+  }
+  return NextResponse.json({ ok: true })
+}
+
+const sentToDropi = (tags: string | null | undefined) =>
+  (tags ?? '').split(',').some((t) => t.trim().toLowerCase() === 'order sent to dropi')
+
+/** Dropify tagged the order "Order sent to dropi": it waits in Dropi as
+ *  «PENDIENTE CONFIRMACIÓN» until someone confirms it there by hand (Dropi
+ *  has no auto-confirm). Tell the owners/admins once, on their phones. */
+async function handleSentToDropi(db: SupabaseClient, accountId: string, order: ShopifyOrderPayload) {
+  try {
+    const { data: recipients, error } = await db.from('profiles').select('user_id').eq('account_id', accountId).in('account_role', ['owner', 'admin'])
+    if (error) throw error
+    if (!recipients?.length) return NextResponse.json({ ok: true, skipped: 'no recipients' })
+    const eventKey = `${order.admin_graphql_api_id}:dropi-confirm`
+    await enqueueOrderNotification(db, accountId, eventKey, {
+      conversationId: '', text: '', template: null,
+      staff: {
+        userIds: recipients.map((r) => r.user_id as string),
+        title: `Confirmar en Dropi: pedido ${order.name}`,
+        body: `🛒 El pedido ${order.name} llegó a Dropi. Confírmelo en Dropi → Mis Pedidos para que salga hoy.`,
+      },
+    })
+    await runOrderNotificationSweep(db, accountId, eventKey)
+  } catch (err) {
+    console.error(`[shopify webhook] dropi confirm notice for ${order.name} (account ${accountId}) failed:`, err instanceof Error ? err.message : err)
     return NextResponse.json({ error: 'Processing failed' }, { status: 500 })
   }
   return NextResponse.json({ ok: true })

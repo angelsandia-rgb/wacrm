@@ -412,3 +412,20 @@ describe('Shopify webhook — order rejected by Dropi (Dropify "Dropi Sync Error
     expect(m.updates).toContainEqual({ table: 'deals', row: expect.objectContaining({ status: 'lost' }) })
   })
 })
+
+describe('Shopify webhook — order waiting for confirmation in Dropi', () => {
+  const sent = { admin_graphql_api_id: 'gid://shopify/Order/77', name: '#1015', fulfillments: [], tags: 'chat-sandia, Order sent to dropi' }
+  it('tells the owners once to confirm it in Dropi, without messaging the customer', async () => {
+    await hook('orders/updated', sent)
+    await hook('orders/updated', sent)
+    expect(m.staff).toEqual([expect.objectContaining({
+      key: 'gid://shopify/Order/77:dropi-confirm', userIds: ['owner1'], title: 'Confirmar en Dropi: pedido #1015',
+    })])
+    expect(m.send).not.toHaveBeenCalled()
+  })
+  it('stays quiet once the order is shipping or cancelled', async () => {
+    await hook('orders/updated', { ...sent, cancelled_at: '2026-11-28T06:00:00Z' })
+    await hook('orders/updated', { ...sent, fulfillments: [{ status: 'success' }] })
+    expect(m.staff).toEqual([])
+  })
+})
