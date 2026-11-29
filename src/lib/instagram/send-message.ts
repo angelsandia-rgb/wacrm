@@ -81,7 +81,8 @@ function validateInstagramSendParams(params: {
 export async function sendInstagramMessageToConversation(
   db: SupabaseClient,
   accountId: string,
-  params: SendMessageParams
+  params: SendMessageParams,
+  beforeSend?: () => Promise<void>,
 ): Promise<SendMessageResult> {
   const { conversationId, messageType, contentText, mediaUrl, filename } = params;
 
@@ -162,11 +163,13 @@ export async function sendInstagramMessageToConversation(
   // older client can't tag a perfectly normal in-window send. See
   // `SendMessageParams.humanAgentTag`'s own doc comment for why this
   // must only ever originate from a human clicking send.
-  const humanAgentTag = params.humanAgentTag
+  const humanAgentTag = params.senderType !== 'bot' && params.humanAgentTag
     ? !(await isWithinMessagingWindow(db, conversationId))
     : false;
 
   let igMessageId = '';
+  // Server-only guard: re-read eligibility after target/config resolution.
+  await beforeSend?.();
   try {
     if (isMediaKind) {
       const result = await sendInstagramMedia(target, messageType as InstagramMediaKind, mediaUrl!, {
@@ -191,7 +194,7 @@ export async function sendInstagramMessageToConversation(
     .from('messages')
     .insert({
       conversation_id: conversationId,
-      sender_type: 'agent',
+      sender_type: params.senderType ?? 'agent',
       sender_id: params.senderUserId ?? null,
       content_type: messageType,
       content_text: persistedText,
@@ -219,6 +222,8 @@ export async function sendInstagramMessageToConversation(
       updated_at: new Date().toISOString(),
     })
     .eq('id', conversationId);
+
+  if (params.senderType === 'bot') return { messageId: messageRecord.id, whatsappMessageId: igMessageId };
 
   // Pause any active Flow run for this contact — same "agent stepped
   // in" convention as the WhatsApp path. Best-effort.

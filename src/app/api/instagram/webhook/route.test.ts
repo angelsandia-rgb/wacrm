@@ -206,6 +206,21 @@ beforeEach(() => {
 })
 
 describe('Instagram inbound webhook: idempotent insert', () => {
+  it('persists direct Meta message timestamp and CTD evidence for later window checks', async () => {
+    const timestamp = Date.parse('2026-11-25T12:00:00Z')
+    await runWebhook({ ...TEXT_MESSAGE, timestamp, message: {
+      ...TEXT_MESSAGE.message, referral: { source: 'ADS', type: 'OPEN_THREAD', ad_id: 'ad-1' },
+    } })
+    expect(h.state.upsertCalls[0].row).toMatchObject({ instagram_window_evidence: {
+      provider: 'meta', timestamp: '2026-11-25T12:00:00.000Z', ad_id: 'ad-1',
+    } })
+  })
+
+  it('does not grant an ad window from a standalone referral attached to a later event', async () => {
+    await runWebhook({ ...TEXT_MESSAGE, referral: { source: 'ADS', type: 'OPEN_THREAD', ad_id: 'ad-1' } })
+    expect(h.state.upsertCalls[0].row).toMatchObject({ instagram_window_evidence: { ad_id: null } })
+  })
+
   it('a genuine first delivery persists once and fans out downstream', async () => {
     await runWebhook()
 

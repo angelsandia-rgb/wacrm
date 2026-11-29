@@ -1,3 +1,4 @@
+import { runInstagramQuoteFollowups } from '@/lib/instagram/quote-followups'
 import { timingSafeEqual } from 'node:crypto'
 import { NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/ai/admin-client'
@@ -41,6 +42,7 @@ export async function GET(request: Request) {
   }
 
   try {
+    const instagramQuotes = await runInstagramQuoteFollowups(supabaseAdmin())
     const result = await runFollowupSweep(supabaseAdmin())
     // Abandoned Shopify carts ride the same schedule; never fails the follow-ups run.
     const carts = await runAbandonedCartSweep(supabaseAdmin()).catch((err) => {
@@ -85,7 +87,7 @@ export async function GET(request: Request) {
         (cards ? `; card links checked ${cards.checked}, completed ${cards.completed}, held ${cards.held}, failed ${cards.failed}` : '') +
         (escalation ? `; notices emailed ${escalation.emailed}, failed ${escalation.failed}` : ''),
     })
-    return NextResponse.json({ ...result, carts, confirmations, orderNotifications, backlog, reconcile, cards, escalation })
+    return NextResponse.json({ ...result, instagramQuotes, carts, confirmations, orderNotifications, backlog, reconcile, cards, escalation })
   } catch (err) {
     const message = describeError(err)
     console.error('[followups/cron] sweep failed:', message)

@@ -1,3 +1,4 @@
+import type { WindowEvidence } from '@/lib/instagram/quote-followup-policy'
 /**
  * Provider-agnostic inbound DM handling — contact/conversation
  * resolution, idempotent message persistence, and the flows/automations/
@@ -72,6 +73,7 @@ const findExistingContact: Record<
 }
 
 export interface InboundDmMessage {
+  instagramWindowEvidence?: WindowEvidence | null
   channel: DmChannel
   accountId: string
   configOwnerUserId: string
@@ -383,6 +385,7 @@ export async function handleInboundDmMessage(db: SupabaseClient, msg: InboundDmM
         status: 'delivered',
         reply_to_message_id: replyToInternalId,
         interactive_reply_id: msg.interactiveReplyId,
+        ...(msg.instagramWindowEvidence ? { instagram_window_evidence: msg.instagramWindowEvidence } : {}),
       },
       { onConflict: 'conversation_id,message_id', ignoreDuplicates: true },
     )
