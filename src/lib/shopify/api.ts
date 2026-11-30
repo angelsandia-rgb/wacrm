@@ -536,7 +536,9 @@ export function pickForwardStage<T extends { id: string; name?: unknown; positio
 /** Pure: the tracking sentence of a shipped-order message. */
 export function trackingSentence(f: { tracking_company?: string | null; tracking_number?: string | null; tracking_url?: string | null }): string {
   if (f.tracking_number) {
-    const via = f.tracking_company ? ` (${f.tracking_company})` : ''
+    // Shopify's catch-all carrier ("Other"/"Otro") says nothing to the customer.
+    const company = f.tracking_company?.trim()
+    const via = company && !/^(other|otro|otra)$/i.test(company) ? ` (${company})` : ''
     return `Número de guía: ${f.tracking_number}${via}.${f.tracking_url ? ` Rastreo: ${f.tracking_url}` : ''}`
   }
   return 'El mensajero le contactará antes de la entrega.'
