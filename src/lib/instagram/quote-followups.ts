@@ -16,10 +16,13 @@ function checked<T>(result: { data: T; error: { message: string } | null }): T {
 export async function scheduleInstagramQuoteFollowup(db: SupabaseClient, accountId: string, conversationId: string, quoteId: string, messageId: string): Promise<void> {
   if (enabledQuoteFollowupAccount() !== accountId) return
   const conversation = checked(await db.from('conversations').select('channel, contact_id').eq('account_id', accountId).eq('id', conversationId).single())
+  if (!conversation) throw new Error('conversation_missing')
   if (conversation.channel !== 'instagram') return
   const quote = checked(await db.from('quotes').select('contact_id, status').eq('account_id', accountId).eq('id', quoteId).single())
+  if (!quote) throw new Error('quote_missing')
   if (quote.contact_id !== conversation.contact_id || quote.status !== 'sent') throw new Error('quote_conversation_mismatch')
   const message = checked(await db.from('messages').select('created_at, status, sender_type').eq('conversation_id', conversationId).eq('id', messageId).single())
+  if (!message) throw new Error('quote_message_missing')
   if (message.sender_type === 'customer' || !['sent', 'delivered', 'read'].includes(message.status)) throw new Error('quote_delivery_unconfirmed')
   const items = checked(await db.from('quote_items').select('description').eq('account_id', accountId).eq('quote_id', quoteId).order('position'))
   const product = (items ?? []).map(i => i.description).join(', ')
@@ -57,8 +60,10 @@ async function recordTeamNote(db: SupabaseClient, job: Job, reason: string): Pro
 async function decision(db: SupabaseClient, job: Job, now: number): Promise<string | null> {
   const c = checked(await db.from('conversations').select('channel, contact_id, status, assigned_agent_id, ai_handoff_at, ai_autoreply_disabled')
     .eq('account_id', job.account_id).eq('id', job.conversation_id).single())
+  if (!c) return 'conversation_missing'
   if (c.channel !== 'instagram') return 'channel_changed'
   const quote = checked(await db.from('quotes').select('status, contact_id, deal_id').eq('account_id', job.account_id).eq('id', job.quote_id).single())
+  if (!quote) return 'quote_missing'
   if (quote.contact_id !== c.contact_id) return 'quote_conversation_mismatch'
   const newer = checked(await db.from('instagram_quote_followups').select('id').eq('account_id', job.account_id)
     .eq('conversation_id', job.conversation_id).gt('quoted_at', job.quoted_at).limit(1))
