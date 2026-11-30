@@ -451,6 +451,10 @@ describe('trackingSentence', () => {
     expect(trackingSentence({ tracking_number: 'GT123', tracking_company: 'Cargo Expreso', tracking_url: 'https://t/GT123' }))
       .toBe('Número de guía: GT123 (Cargo Expreso). Rastreo: https://t/GT123')
   })
+  it('omits Shopify\'s generic "Other" carrier', () => {
+    expect(trackingSentence({ tracking_number: 'DGT1', tracking_company: 'Other' })).toBe('Número de guía: DGT1.')
+    expect(trackingSentence({ tracking_number: 'DGT1', tracking_company: 'Otro' })).toBe('Número de guía: DGT1.')
+  })
   it('never leaves the template parameter empty', () => {
     expect(trackingSentence({ tracking_number: null })).toBe('El mensajero le contactará antes de la entrega.')
   })
