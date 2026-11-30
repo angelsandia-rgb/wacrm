@@ -6125,3 +6125,9 @@ ahora dice «después de responderle». Validado: typecheck, eslint, build, 3 19
 - **Problema:** en Casa Ceiba (pedido #1015, 24/11) el cliente escribió «¿en cuánto tiempo viene?», «¿viene hoy?» y «Si pedido 1015». La consulta en vivo a Shopify no se activó porque solo reconocía «#1015» o «mi pedido». Además, el límite de 12 respuestas pasó la conversación a un asesor justo en esa pregunta.
 - **Cambio:** `ORDER_STATUS_QUESTION_RE` reconoce «pedido 1015», «viene/llega hoy/mañana» y «en cuánto tiempo». `loadOrderStatuses` lee el número sin «#» y sigue exigiendo que el teléfono del pedido sea el del cliente. Pasado el límite, una pregunta de estado se responde igual, solo en cuentas con Shopify.
 - **Validación:** tsc, eslint, `npm test` 3256/3256 y CI en verde. Sin migración.
+
+### 2026-11-29 — Claude Code (notificaciones en un celular compartido, PR #422)
+
+- **Problema:** el administrador no podía activar las notificaciones en su celular. Ese Chrome ya las había activado con la cuenta DEMO (Villa San Ricardo); el navegador reusa el mismo endpoint, la fila era de otro usuario, RLS bloqueaba el UPDATE del `upsert` y `/api/push/subscribe` devolvía 500 sin avisar.
+- **Cambio:** antes del `upsert`, se borra con service role la fila con el mismo `endpoint` que sea de otro usuario; el endpoint pasa a quien tiene la sesión abierta.
+- **Validación:** test nuevo `route.test.ts`, tsc, eslint, `npm test` 3263/3263 y CI en verde. Sin migración.
