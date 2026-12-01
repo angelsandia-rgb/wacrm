@@ -319,12 +319,24 @@ export async function sendQuoteAsImage(
   const [{ data: quote, error: quoteError }, { data: items, error: itemsError }, { data: account }] = await Promise.all([
     db.from('quotes').select('*').eq('id', quoteId).eq('account_id', accountId).maybeSingle(),
     db.from('quote_items').select('*').eq('quote_id', quoteId).order('position'),
-    db.from('accounts').select('name').eq('id', accountId).maybeSingle(),
+    db.from('accounts').select('name, quote_logo_url, quote_note').eq('id', accountId).maybeSingle(),
   ])
   if (quoteError || itemsError) throw new SendQuoteError((quoteError ?? itemsError)!.message, 500)
   if (!quote) throw new SendQuoteError('Quote not found', 404)
 
-  const png = await renderQuoteImage(quote as Quote, (items ?? []) as QuoteItem[], account?.name ?? 'Chat Sandía')
+  const quoteItems = (items ?? []) as QuoteItem[]
+  const productIds = [...new Set(quoteItems.map((i) => i.product_id).filter((id): id is string => !!id))]
+  const { data: products } = productIds.length
+    ? await db.from('products').select('id, image_url, description').eq('account_id', accountId).in('id', productIds)
+    : { data: [] }
+  const byId = new Map(((products ?? []) as { id: string; image_url: string | null; description: string | null }[]).map((p) => [p.id, p]))
+  const ordered = productIds.map((id) => byId.get(id)).filter((p) => !!p)
+  const png = await renderQuoteImage(quote as Quote, quoteItems, account?.name ?? 'Chat Sandía', {
+    logoUrl: account?.quote_logo_url ?? null,
+    photoUrl: ordered.find((p) => p.image_url)?.image_url ?? null,
+    details: ordered.map((p) => p.description?.trim()).filter((d): d is string => !!d),
+    note: account?.quote_note ?? null,
+  })
   const path = buildMediaPath(accountId, `cotizacion-${quoteId}.png`)
   const { error: uploadError } = await db.storage
     .from('chat-media')
