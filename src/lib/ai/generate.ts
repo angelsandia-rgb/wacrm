@@ -121,9 +121,10 @@ export async function generateReply(args: GenerateArgs): Promise<GenerateResult>
  * straight through (null when the provider didn't report it).
  */
 export function parseGeneration(
-  raw: string,
+  rawInput: string,
   usage: AiUsage | null = null,
 ): GenerateResult {
+  const raw = rewriteHallucinatedToolCalls(rawInput)
   const handoff = raw.includes(HANDOFF_SENTINEL)
   const markDealWon = raw.includes(MARK_DEAL_WON_SENTINEL)
   const sendCatalog = raw.includes(SEND_CATALOG_SENTINEL)
@@ -461,4 +462,43 @@ export function parseShopifyOrderPayload(payload: string): GenerateResult['shopi
   const payment = /cod|contra|efectivo/.test(pay) ? 'cod' : /tarjeta|card|link/.test(pay) ? 'card' : null
   if (!items.length || !fullName || !phone || !address || !departamento || !payment) return null
   return { items, fullName, phone, address, departamento, payment, ...(municipio ? { municipio } : {}) }
+}
+
+/**
+ * Weaker models (Claude Haiku on Estilo y Confort, 2026-12-01) sometimes
+ * answer with pretend tool-call markup instead of our markers —
+ * `<function_calls>[{"type":"create_quote_chat",...}]</function_calls>` or
+ * `<image_url>https://unsplash…</image_url>` — and it reached the
+ * customer as "code". A create_quote_chat / send_photo call is turned into
+ * the real marker (so the quote or photo still goes out); every other
+ * block of that markup is dropped.
+ */
+export function rewriteHallucinatedToolCalls(raw: string): string {
+  const toMarker = (call: Record<string, unknown>): string => {
+    const s = (k: string) => String(call[k] ?? '').trim()
+    if (call.type === 'create_quote_chat' && s('products')) {
+      return `${CREATE_QUOTE_SENTINEL_PREFIX}${s('format') || 'pdf'}|${s('products')}|${s('nit') || 'N/A'}|${s('email') || 'N/A'}|${s('address') || 'N/A'}${CREATE_QUOTE_SENTINEL_SUFFIX}`
+    }
+    if (call.type === 'send_photo' && (s('product') || s('product_name'))) {
+      return `${SEND_PRODUCT_PHOTO_SENTINEL_PREFIX}${s('product') || s('product_name')}${SEND_PRODUCT_PHOTO_SENTINEL_SUFFIX}`
+    }
+    return ''
+  }
+  const markers: string[] = []
+  const text = raw
+    .replace(/<function_calls>([\s\S]*?)<\/function_calls>/gi, (_m, body: string) => {
+      try {
+        const parsed: unknown = JSON.parse(body.trim())
+        for (const call of Array.isArray(parsed) ? parsed : [parsed]) {
+          const marker = call && typeof call === 'object' ? toMarker(call as Record<string, unknown>) : ''
+          if (marker) markers.push(marker)
+        }
+      } catch {
+        // not JSON (e.g. <invoke> XML): nothing safe to recover, just drop it
+      }
+      return ''
+    })
+    .replace(/<(image_url|invoke|parameter|function_results)\b[^>]*>[\s\S]*?<\/\1>/gi, '')
+    .replace(/<\/?(?:function_calls|antml:[a-z_]+|invoke|image_url)\b[^>]*>/gi, '')
+  return markers.length ? `${text.trim()} ${markers.join(' ')}` : text
 }

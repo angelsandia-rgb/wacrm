@@ -173,7 +173,7 @@ export async function sendFacebookMessageToConversation(
     .from('messages')
     .insert({
       conversation_id: conversationId,
-      sender_type: 'agent',
+      sender_type: params.senderType === 'bot' ? 'bot' : 'agent',
       sender_id: params.senderUserId ?? null,
       content_type: messageType,
       content_text: persistedText,
