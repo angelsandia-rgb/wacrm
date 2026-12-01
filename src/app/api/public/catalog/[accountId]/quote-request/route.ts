@@ -218,7 +218,7 @@ export async function POST(
     // wasn't one (a cold/organic visitor who never came from a tracked
     // conversation).
     let delivered = false
-    let deliveryMode: 'pdf' | 'message' = 'pdf'
+    let deliveryMode: 'pdf' | 'message' | 'image' = 'pdf'
     const conversation: { id: string } | null = conversationContactVerified
       ? { id: requestedConversationId! }
       : await findRecentConversation(db, accountId, contactId)

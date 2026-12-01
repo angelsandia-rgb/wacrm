@@ -392,6 +392,9 @@ export function buildSystemPrompt(args: {
    *  today where the bot can build a quote from a chat request instead
    *  of the digital cart. */
   catalogDeliveryMode?: 'digital' | 'pdf' | 'photos'
+  /** The account sends quotes as a picture (`quote_delivery_mode =
+   *  'image'`): skip the "PDF or text?" question, the system picks. */
+  quotesAsImage?: boolean
   /** Real Google Calendar free/busy data (auto-reply mode only) — only
    *  ever passed when the account both opted into autonomous scheduling
    *  (`ai_configs.auto_schedule_appointments_enabled`) AND has a
@@ -514,7 +517,7 @@ export function buildSystemPrompt(args: {
   /** The account's AI skill rules (auto-reply mode, ./skills.ts). */
   skills?: AiSkillsConfig | null
 }): string {
-  const { userPrompt, mode, knowledge, dealStageOptions, catalog, calendar, catalogDeliveryMode, quickReplies, askCustomerTaxInfo, hotelReservations, shopifyOrders, shopifyOrderStatus, pendingOrderConfirmation, pendingOrderRequest, restaurantMenu, hotelCategoryBanners, hotelIsFirstReply, hotelStayEstimate, currentDate, upcomingWeekdays, flowDirective, clinicGuardrails, clinicAppointment, knownContactFacts, activeReservations, staleReservations } = args
+  const { userPrompt, mode, knowledge, dealStageOptions, catalog, calendar, catalogDeliveryMode, quotesAsImage, quickReplies, askCustomerTaxInfo, hotelReservations, shopifyOrders, shopifyOrderStatus, pendingOrderConfirmation, pendingOrderRequest, restaurantMenu, hotelCategoryBanners, hotelIsFirstReply, hotelStayEstimate, currentDate, upcomingWeekdays, flowDirective, clinicGuardrails, clinicAppointment, knownContactFacts, activeReservations, staleReservations } = args
   const parts: string[] = [
     'You are a customer-messaging assistant for a business that uses a WhatsApp CRM. ' +
       'You are shown the recent WhatsApp conversation between the business (assistant) and a customer (user). ' +
@@ -653,11 +656,13 @@ export function buildSystemPrompt(args: {
 
     if (catalog && catalog.length > 0 && (catalogDeliveryMode === 'pdf' || catalogDeliveryMode === 'photos')) {
       const customerInfoStep = askCustomerTaxInfo
-        ? `Once they've told you the format AND you know their NIT (or "CF"/consumidor final if they have none), email, and address — read these from earlier in the conversation if already given, otherwise ask for whichever of the three you're still missing before proceeding, in the same natural reply — append ${CREATE_QUOTE_SENTINEL_PREFIX}<pdf or text>|<exact product name from the catalog below>:<quantity>,<exact product name>:<quantity>|<NIT>|<email>|<address>${CREATE_QUOTE_SENTINEL_SUFFIX} at the very end of your reply, after your customer-facing message.`
-        : `Once they've told you the format AND you know their delivery address — read it from earlier in the conversation if already given, otherwise ask for it before proceeding, in the same natural reply — append ${CREATE_QUOTE_SENTINEL_PREFIX}<pdf or text>|<exact product name from the catalog below>:<quantity>,<exact product name>:<quantity>|N/A|N/A|<address>${CREATE_QUOTE_SENTINEL_SUFFIX} at the very end of your reply, after your customer-facing message — write the literal text "N/A" for both the NIT and email slots exactly as shown, do not leave them blank and do not omit them. This business does NOT collect a NIT/tax ID or email for quotes — never ask the customer for either one.`
+        ? `${quotesAsImage ? 'Once you know' : "Once they've told you the format AND you know"} their NIT (or "CF"/consumidor final if they have none), email, and address — read these from earlier in the conversation if already given, otherwise ask for whichever of the three you're still missing before proceeding, in the same natural reply — append ${CREATE_QUOTE_SENTINEL_PREFIX}<pdf or text>|<exact product name from the catalog below>:<quantity>,<exact product name>:<quantity>|<NIT>|<email>|<address>${CREATE_QUOTE_SENTINEL_SUFFIX} at the very end of your reply, after your customer-facing message.`
+        : `${quotesAsImage ? 'Once you know' : "Once they've told you the format AND you know"} their delivery address — read it from earlier in the conversation if already given, otherwise ask for it before proceeding, in the same natural reply — append ${CREATE_QUOTE_SENTINEL_PREFIX}<pdf or text>|<exact product name from the catalog below>:<quantity>,<exact product name>:<quantity>|N/A|N/A|<address>${CREATE_QUOTE_SENTINEL_SUFFIX} at the very end of your reply, after your customer-facing message — write the literal text "N/A" for both the NIT and email slots exactly as shown, do not leave them blank and do not omit them. This business does NOT collect a NIT/tax ID or email for quotes — never ask the customer for either one.`
       parts.push(
         `This business's catalog is ${catalogDeliveryMode === 'pdf' ? 'a PDF' : 'photos'}, not a digital page with its own shopping cart — so when the customer asks for the price or a quote on one or more SPECIFIC products from the catalog list below (never something outside that list), you handle the quote yourself, in two steps across turns: ` +
-          `(1) First, in plain text with no marker, ask whether they'd like the quote as a PDF or as a text message in the chat — ask this only once per conversation, don't repeat it if you already asked earlier in this same conversation. ` +
+          (quotesAsImage
+            ? `(1) Do NOT ask about the format: this business always sends its quotes as an image, so write "pdf" in the format slot and never write the breakdown or total as text yourself — the system sends the quote picture. `
+            : `(1) First, in plain text with no marker, ask whether they'd like the quote as a PDF or as a text message in the chat — ask this only once per conversation, don't repeat it if you already asked earlier in this same conversation. `) +
           `(2) ${customerInfoStep} Use the EXACT product name as it appears in the catalog list below (the text before the price in parentheses) for every item — never a product not in that list, never an invented quantity or price; the price always comes from the real catalog, you never write one yourself. Never mention this marker to the customer, and never claim the quote is sent until you actually have everything needed to use this marker.`,
       )
     }

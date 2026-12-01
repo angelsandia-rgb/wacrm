@@ -965,6 +965,7 @@ export async function dispatchInboundToAiReply(
     let catalog: string[] | null = null
     let quickReplies: Awaited<ReturnType<typeof loadQuickReplyContext>> = null
     let catalogDeliveryMode: 'digital' | 'pdf' | 'photos' = 'digital'
+    let quotesAsImage = false
     let catalogSlug: string | null = null
     let isHotel = false
     let isClinic = false
@@ -1055,7 +1056,7 @@ export async function dispatchInboundToAiReply(
       // whether a restaurant menu PDF is on file (migration 114).
       const { data: catalogModeRow, error: accountMetadataError } = await db
         .from('accounts')
-        .select('name, catalog_delivery_mode, industry_vertical, restaurant_menu_url, timezone, default_currency, catalog_slug, deposit_percent')
+        .select('name, catalog_delivery_mode, quote_delivery_mode, industry_vertical, restaurant_menu_url, timezone, default_currency, catalog_slug, deposit_percent')
         .eq('id', accountId)
         .maybeSingle()
       if (accountMetadataError) {
@@ -1065,6 +1066,7 @@ export async function dispatchInboundToAiReply(
       catalogDeliveryMode =
         (catalogModeRow?.catalog_delivery_mode as 'digital' | 'pdf' | 'photos' | undefined) ?? 'digital'
       catalogSlug = (catalogModeRow?.catalog_slug as string | null | undefined) ?? null
+      quotesAsImage = catalogModeRow?.quote_delivery_mode === 'image'
       isHotel = (catalogModeRow?.industry_vertical as string | undefined) === 'hotel'
       isClinic = (catalogModeRow?.industry_vertical as string | undefined) === 'clinica'
       clinicSafetyMode = isClinic
@@ -1216,6 +1218,7 @@ export async function dispatchInboundToAiReply(
       catalog,
       calendar: calendarContext,
       catalogDeliveryMode,
+      quotesAsImage,
       quickReplies,
       askCustomerTaxInfo: config.askCustomerTaxInfo,
       hotelReservations: isHotel,

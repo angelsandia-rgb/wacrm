@@ -1,6 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { renderQuotePdf } from '@/lib/pdf/quote-pdf'
 import { uploadCatalogPdf } from '@/lib/pdf/upload-pdf'
+import { renderQuoteImage } from '@/lib/pdf/quote-image'
+import { buildMediaPath } from '@/lib/storage/upload-media'
 import { sendMessageToConversation, SendMessageError } from '@/lib/whatsapp/send-message'
 import { formatCurrency } from '@/lib/currency'
 import { buildReservationFollowUpMessage } from '@/lib/reservations/missing-fields'
@@ -17,7 +19,7 @@ export class SendQuoteError extends Error {
   }
 }
 
-export type QuoteDeliveryMode = 'pdf' | 'message'
+export type QuoteDeliveryMode = 'pdf' | 'message' | 'image'
 
 /**
  * A quote delivered by the PDF or text path below is, today, always
@@ -104,7 +106,8 @@ export async function resolveQuoteDeliveryMode(
     .select('quote_delivery_mode')
     .eq('id', accountId)
     .maybeSingle()
-  return data?.quote_delivery_mode === 'message' ? 'message' : 'pdf'
+  const mode = data?.quote_delivery_mode
+  return mode === 'message' || mode === 'image' ? mode : 'pdf'
 }
 
 /**
@@ -130,10 +133,11 @@ export async function sendQuoteByAccountPreference(
    *  Every other path keeps the long-standing 'agent'. */
   senderType: 'agent' | 'bot' = 'agent',
 ): Promise<{ mode: QuoteDeliveryMode; pdfUrl: string | null }> {
-  const mode: QuoteDeliveryMode =
-    forceMessage || (await resolveQuoteDeliveryMode(db, accountId)) === 'message'
-      ? 'message'
-      : 'pdf'
+  const mode: QuoteDeliveryMode = forceMessage ? 'message' : await resolveQuoteDeliveryMode(db, accountId)
+  if (mode === 'image') {
+    await sendQuoteAsImage(db, accountId, quoteId, conversationId, askFollowUp, senderType)
+    return { mode, pdfUrl: null }
+  }
   if (mode === 'message') {
     await sendQuoteAsText(db, accountId, quoteId, conversationId, askFollowUp, senderType)
     return { mode, pdfUrl: null }
@@ -285,6 +289,55 @@ export async function sendQuoteAsText(
       conversationId,
       messageType: 'text',
       contentText: summary,
+      senderType,
+    })
+  } catch (err) {
+    if (err instanceof SendMessageError) throw new SendQuoteError(err.message, err.status)
+    throw err
+  }
+
+  await db
+    .from('quotes')
+    .update({ sent_at: new Date().toISOString(), status: 'sent', auto_send_pending: false })
+    .eq('id', quoteId)
+    .eq('account_id', accountId)
+
+  if (askFollowUp) await sendQuoteFollowUp(db, accountId, conversationId, senderType)
+}
+
+/** Same as `sendQuoteAsText`, but the breakdown goes out as a PNG
+ *  picture (`quote_delivery_mode = 'image'`) — Instagram DMs can't show
+ *  a PDF, and some businesses simply prefer a photo. */
+export async function sendQuoteAsImage(
+  db: SupabaseClient,
+  accountId: string,
+  quoteId: string,
+  conversationId: string,
+  askFollowUp = false,
+  senderType: 'agent' | 'bot' = 'agent',
+): Promise<void> {
+  const [{ data: quote, error: quoteError }, { data: items, error: itemsError }, { data: account }] = await Promise.all([
+    db.from('quotes').select('*').eq('id', quoteId).eq('account_id', accountId).maybeSingle(),
+    db.from('quote_items').select('*').eq('quote_id', quoteId).order('position'),
+    db.from('accounts').select('name').eq('id', accountId).maybeSingle(),
+  ])
+  if (quoteError || itemsError) throw new SendQuoteError((quoteError ?? itemsError)!.message, 500)
+  if (!quote) throw new SendQuoteError('Quote not found', 404)
+
+  const png = await renderQuoteImage(quote as Quote, (items ?? []) as QuoteItem[], account?.name ?? 'Chat Sandía')
+  const path = buildMediaPath(accountId, `cotizacion-${quoteId}.png`)
+  const { error: uploadError } = await db.storage
+    .from('chat-media')
+    .upload(path, png, { cacheControl: '3600', upsert: true, contentType: 'image/png' })
+  if (uploadError) throw new SendQuoteError(`Failed to upload quote image: ${uploadError.message}`, 500)
+  const imageUrl = db.storage.from('chat-media').getPublicUrl(path).data.publicUrl
+
+  try {
+    await sendMessageToConversation(db, accountId, {
+      conversationId,
+      messageType: 'image',
+      mediaUrl: imageUrl,
+      contentText: 'Cotización',
       senderType,
     })
   } catch (err) {
