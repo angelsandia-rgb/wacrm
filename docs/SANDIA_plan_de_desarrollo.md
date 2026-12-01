@@ -6144,3 +6144,9 @@ ahora dice «después de responderle». Validado: typecheck, eslint, build, 3 19
 - **Problema:** el prompt base solo permitía `send_photo` cuando el cliente pedía ver el producto. Por eso Casa Ceiba y Estilo y Confort no mandaban fotos al ofrecer, aunque su prompt lo pidiera.
 - **Cambio:** fuera del vertical hotel, la IA manda la foto la primera vez que presenta un producto. Una respuesta que ofrece dos productos puede llevar dos marcadores (`extraSendPhotoProductNames`), sin reenviar fotos ya enviadas en la conversación. El hotel sigue mandando fotos solo a pedido.
 - **Estado:** desplegado (`3a00f87`).
+
+### 2026-11-30 — Claude Code (cotización como imagen, PR #427)
+
+- **Problema:** Estilo y Confort atiende por Instagram, donde un PDF no se ve, y quiere sus cotizaciones como foto.
+- **Cambio:** nuevo modo `quote_delivery_mode = 'image'` (migración 190, aplicada). La cotización se dibuja como PNG con `next/og` (`src/lib/pdf/quote-image.tsx`), se sube a `chat-media` y se manda como imagen. Opción «Como imagen» en Productos → Envío de cotizaciones. En esas cuentas la IA no pregunta «¿PDF o texto?».
+- **Estado:** desplegado (`719e4d5`). Estilo y Confort ya está en modo imagen.
