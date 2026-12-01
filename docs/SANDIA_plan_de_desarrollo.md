@@ -6138,3 +6138,9 @@ ahora dice «después de responderle». Validado: typecheck, eslint, build, 3 19
 - **#420 — confirmar en Dropi:** los pedidos de integración llegan a Dropi como PENDIENTE CONFIRMACIÓN. Cuando un pedido recibe la etiqueta «Order sent to dropi», se avisa una vez a owners y admins: «Confirmar en Dropi: pedido #…».
 - **#424 — transportista genérica:** si la guía se carga con una transportista que no está en la lista de Shopify (Gintracom), queda como «Other»/«Otro» y el cliente leía «(Other)». `trackingSentence` omite esos nombres genéricos.
 - **Validación:** tests nuevos en `src/app/api/shopify/webhook/route.test.ts` y `src/lib/shopify/api.test.ts`, tsc, eslint, `npm test` 3264/3264 y CI en verde. Sin migraciones.
+
+### 2026-11-30 — Claude Code (fotos al ofrecer un producto, PR #426)
+
+- **Problema:** el prompt base solo permitía `send_photo` cuando el cliente pedía ver el producto. Por eso Casa Ceiba y Estilo y Confort no mandaban fotos al ofrecer, aunque su prompt lo pidiera.
+- **Cambio:** fuera del vertical hotel, la IA manda la foto la primera vez que presenta un producto. Una respuesta que ofrece dos productos puede llevar dos marcadores (`extraSendPhotoProductNames`), sin reenviar fotos ya enviadas en la conversación. El hotel sigue mandando fotos solo a pedido.
+- **Estado:** desplegado (`3a00f87`).
