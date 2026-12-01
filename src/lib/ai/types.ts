@@ -119,6 +119,9 @@ export interface GenerateResult {
    *  resolved against the account's real active `products`
    *  (case-insensitive) before anything is sent — never trusted as-is. */
   sendPhotoProductName: string | null
+  /** Further distinct send_photo markers in the same reply (max 2), for a
+   *  reply that offers two products. Not used on the hotel vertical. */
+  extraSendPhotoProductNames: string[]
   /** The exact category name the model asked to send the banner of
    *  (auto-reply mode, `hotel` vertical only), or null — see
    *  `SEND_CATEGORY_BANNER_SENTINEL_PREFIX`. The model's own text,

@@ -79,7 +79,7 @@ export function applySkillGates(result: GenerateResult, skills: AiSkillsConfig |
     ...(off('set_temperature') ? { leadTemperature: null } : {}),
     ...(off('set_contact_name') ? { contactName: null } : {}),
     ...(off('send_catalog') ? { sendCatalog: false } : {}),
-    ...(off('send_photo') ? { sendPhotoProductName: null } : {}),
+    ...(off('send_photo') ? { sendPhotoProductName: null, extraSendPhotoProductNames: [] } : {}),
     ...(off('create_quote') ? { quoteProposal: null } : {}),
     ...(off('schedule_appointment') ? { appointmentProposal: null } : {}),
   }

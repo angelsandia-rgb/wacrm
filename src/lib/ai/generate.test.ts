@@ -68,6 +68,7 @@ describe('parseGeneration', () => {
       moveToStageName: null,
       sendCatalog: false,
       sendPhotoProductName: null,
+      extraSendPhotoProductNames: [],
       sendCategoryBannerName: null,
       sendCategoryBannerVariant: null,
       sendRestaurantMenu: false,
@@ -91,6 +92,7 @@ describe('parseGeneration', () => {
       moveToStageName: null,
       sendCatalog: false,
       sendPhotoProductName: null,
+      extraSendPhotoProductNames: [],
       sendCategoryBannerName: null,
       sendCategoryBannerVariant: null,
       sendRestaurantMenu: false,
@@ -111,6 +113,7 @@ describe('parseGeneration', () => {
       moveToStageName: null,
       sendCatalog: false,
       sendPhotoProductName: null,
+      extraSendPhotoProductNames: [],
       sendCategoryBannerName: null,
       sendCategoryBannerVariant: null,
       sendRestaurantMenu: false,
@@ -134,6 +137,7 @@ describe('parseGeneration', () => {
       moveToStageName: null,
       sendCatalog: false,
       sendPhotoProductName: null,
+      extraSendPhotoProductNames: [],
       sendCategoryBannerName: null,
       sendCategoryBannerVariant: null,
       sendRestaurantMenu: false,
@@ -164,6 +168,7 @@ describe('parseGeneration', () => {
       moveToStageName: 'Negotiation',
       sendCatalog: false,
       sendPhotoProductName: null,
+      extraSendPhotoProductNames: [],
       sendCategoryBannerName: null,
       sendCategoryBannerVariant: null,
       sendRestaurantMenu: false,
@@ -202,6 +207,7 @@ describe('parseGeneration', () => {
       moveToStageName: null,
       sendCatalog: true,
       sendPhotoProductName: null,
+      extraSendPhotoProductNames: [],
       sendCategoryBannerName: null,
       sendCategoryBannerVariant: null,
       sendRestaurantMenu: false,
@@ -234,6 +240,15 @@ describe('parseGeneration', () => {
     expect(res.text).toBe('Claro, aquí tienes.')
   })
 
+  it('captures up to two extra distinct send-photo markers for a two-product offer', () => {
+    const res = parseGeneration(
+      'Tenemos dos. [[ACTION:send_photo:Drone]] [[ACTION:send_photo:Retrovisor]] [[ACTION:send_photo:Drone]] [[ACTION:send_photo:A]] [[ACTION:send_photo:B]]',
+    )
+    expect(res.sendPhotoProductName).toBe('Drone')
+    expect(res.extraSendPhotoProductNames).toEqual(['Retrovisor', 'A'])
+    expect(res.text).toBe('Tenemos dos.')
+  })
+
   it('allows send-photo to appear alongside send-catalog in the same reply', () => {
     const res = parseGeneration(
       'Aquí lo tienes. [[ACTION:send_photo:Paquete Romántico]] [[ACTION:send_catalog]]',
@@ -255,6 +270,7 @@ describe('parseGeneration', () => {
       moveToStageName: null,
       sendCatalog: false,
       sendPhotoProductName: null,
+      extraSendPhotoProductNames: [],
       sendCategoryBannerName: null,
       sendCategoryBannerVariant: null,
       sendRestaurantMenu: false,
@@ -336,6 +352,7 @@ describe('parseGeneration', () => {
       moveToStageName: null,
       sendCatalog: false,
       sendPhotoProductName: null,
+      extraSendPhotoProductNames: [],
       sendCategoryBannerName: null,
       sendCategoryBannerVariant: null,
       sendRestaurantMenu: false,
@@ -653,6 +670,7 @@ describe('generateReply — OpenAI', () => {
       moveToStageName: null,
       sendCatalog: false,
       sendPhotoProductName: null,
+      extraSendPhotoProductNames: [],
       sendCategoryBannerName: null,
       sendCategoryBannerVariant: null,
       sendRestaurantMenu: false,
@@ -727,6 +745,7 @@ describe('generateReply — Anthropic', () => {
       moveToStageName: null,
       sendCatalog: false,
       sendPhotoProductName: null,
+      extraSendPhotoProductNames: [],
       sendCategoryBannerName: null,
       sendCategoryBannerVariant: null,
       sendRestaurantMenu: false,

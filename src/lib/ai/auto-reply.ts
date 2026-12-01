@@ -1461,7 +1461,7 @@ For airport transport, record the guest's request in nota on the relevant existi
     }
 
     const {
-      text, handoff, markDealWon, moveToStageName, sendCatalog: modelSendCatalog, sendPhotoProductName, sendCategoryBannerName, sendRestaurantMenu: modelSendRestaurantMenu, leadTemperature, contactName: modelContactName, appointmentProposal, sentinelLeakDetected, quoteProposal, shopifyOrderProposal, orderConfirmation, orderConfirmationRef, quickReplyId, reservationProposals = [], appointmentAction, usage,
+      text, handoff, markDealWon, moveToStageName, sendCatalog: modelSendCatalog, sendPhotoProductName, extraSendPhotoProductNames, sendCategoryBannerName, sendRestaurantMenu: modelSendRestaurantMenu, leadTemperature, contactName: modelContactName, appointmentProposal, sentinelLeakDetected, quoteProposal, shopifyOrderProposal, orderConfirmation, orderConfirmationRef, quickReplyId, reservationProposals = [], appointmentAction, usage,
     } = generation
 
     // The server, not the model, decides which purchase a confirm/cancel
@@ -2088,6 +2088,18 @@ For airport transport, record the guest's request in nota on the relevant existi
           accountId,
           throttleMinutes: 60,
         })
+      }
+    }
+
+    // A reply offering two products may carry a second marker (non-hotel
+    // only: hotel photos stay strictly on request). Same deduped sender.
+    if (!isHotel && !quickReplyId && resolvedSendPhotoProductName === sendPhotoProductName) {
+      for (const productName of extraSendPhotoProductNames ?? []) {
+        await autoSendProductPhoto({ db, accountId, configOwnerUserId, conversationId, productName, sinceISO: conv.ai_context_reset_at })
+          .catch((err) => {
+            if (err instanceof OutsideAiAttentionHours) throw err
+            console.error('[ai auto-reply] extra send_photo failed:', describeError(err))
+          })
       }
     }
 

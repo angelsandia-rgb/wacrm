@@ -135,6 +135,15 @@ export function parseGeneration(
     ),
   )
   const sendPhotoProductName = sendPhotoMatch ? sendPhotoMatch[1].trim() || null : null
+  // A reply that offers two products ("Drone Q420 / Retrovisor Q349") may
+  // carry one marker per product. Capped so a list reply can't flood the chat.
+  const extraSendPhotoProductNames = [
+    ...new Set(
+      [...raw.matchAll(new RegExp(`${escapeRegExp(SEND_PRODUCT_PHOTO_SENTINEL_PREFIX)}(.+?)${escapeRegExp(SEND_PRODUCT_PHOTO_SENTINEL_SUFFIX)}`, 'g'))]
+        .map((m) => m[1].trim())
+        .filter((n) => n && n !== sendPhotoProductName),
+    ),
+  ].slice(0, 2)
 
   const sendCategoryBannerMatch = raw.match(
     new RegExp(
@@ -411,6 +420,7 @@ export function parseGeneration(
     moveToStageName,
     sendCatalog,
     sendPhotoProductName,
+    extraSendPhotoProductNames,
     sendCategoryBannerName,
     sendCategoryBannerVariant,
     sendRestaurantMenu,
