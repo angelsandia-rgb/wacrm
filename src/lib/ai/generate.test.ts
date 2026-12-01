@@ -801,3 +801,20 @@ describe('generateReply — Anthropic', () => {
     expect(body.messages).toHaveLength(1)
   })
 })
+
+describe('rewriteHallucinatedToolCalls (Estilo y Confort, 2026-12-01)', () => {
+  it('turns a pretend create_quote_chat call into the real marker and hides the markup', () => {
+    const res = parseGeneration(
+      'Un momento ✨\n<function_calls>\n[{"type": "create_quote_chat", "format": "pdf", "products": "montessori con organizador imperial:1,Colchón Facenco Colchbrillim imperial:1", "nit": "N/A", "email": "N/A", "address": "Zona 4 de Mixco"}]\n</function_calls>\n\nListo.',
+    )
+    expect(res.text).not.toContain('function_calls')
+    expect(res.text).not.toContain('create_quote_chat')
+    expect(res.quoteProposal?.items.length).toBe(2)
+  })
+
+  it('drops invented <image_url> tags', () => {
+    const res = parseGeneration('Aquí la cama:\n<image_url>https://images.unsplash.com/x.jpg</image_url>\n\nPrecio Q1,850')
+    expect(res.text).not.toContain('unsplash')
+    expect(res.text).not.toContain('<')
+  })
+})

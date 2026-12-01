@@ -4553,6 +4553,12 @@ async function autoSendProductPhoto(args: {
   )
   if (alreadySentThisConversation) return null
 
+  // Instagram/Facebook have no image captions: Zernio sends the caption
+  // as a separate text bubble ("montessori tree matrimonial"), which reads
+  // like a glitch (Estilo y Confort, 2026-12-01). Caption on WhatsApp only.
+  const { data: convRow } = await db.from('conversations').select('channel').eq('id', conversationId).maybeSingle()
+  const captionAllowed = (convRow?.channel ?? 'whatsapp') === 'whatsapp'
+
   // Only the first image of the gallery carries the product name as a
   // caption — repeating it on every photo (2026-09-21 incident: 5
   // WhatsApp bubbles in a row, each captioned "Suite Clásica (Individual
@@ -4562,7 +4568,7 @@ async function autoSendProductPhoto(args: {
       conversationId,
       messageType: 'image',
       mediaUrl: photoUrl,
-      contentText: index === 0 ? product.name : undefined,
+      contentText: index === 0 && captionAllowed ? product.name : undefined,
       senderType: 'bot',
     })
   }
