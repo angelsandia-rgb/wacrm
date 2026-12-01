@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getCurrentAccount, toErrorResponse } from '@/lib/auth/account';
+import { platformAdminClient } from '@/lib/platform/admin-client';
 
 /**
  * POST /api/push/subscribe
@@ -27,6 +28,19 @@ export async function POST(request: Request) {
     }
 
     const userAgent = request.headers.get('user-agent')?.slice(0, 400) ?? null;
+
+    // A browser has exactly one push endpoint. If someone else signed in on
+    // this device subscribed it first, the row is theirs, RLS blocks the
+    // upsert's UPDATE, and the current user can never subscribe. Only this
+    // browser knows the endpoint, so hand it to whoever is signed in now.
+    const { error: handoffError } = await platformAdminClient()
+      .from('push_subscriptions')
+      .delete()
+      .eq('endpoint', endpoint)
+      .neq('user_id', userId);
+    if (handoffError) {
+      console.error('[push/subscribe] endpoint handoff failed:', handoffError);
+    }
 
     const { error } = await supabase.from('push_subscriptions').upsert(
       {
