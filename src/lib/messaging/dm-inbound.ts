@@ -372,10 +372,7 @@ export async function handleInboundDmMessage(db: SupabaseClient, msg: InboundDmM
   // replays the same platform message id. Same
   // (conversation_id, message_id) unique index (migration 037) the
   // WhatsApp route relies on.
-  const { data: insertedRows, error: msgError } = await db
-    .from('messages')
-    .upsert(
-      {
+  const inboundRow = {
         conversation_id: conversation.id,
         sender_type: 'customer',
         content_type: msg.contentType,
@@ -385,11 +382,21 @@ export async function handleInboundDmMessage(db: SupabaseClient, msg: InboundDmM
         status: 'delivered',
         reply_to_message_id: replyToInternalId,
         interactive_reply_id: msg.interactiveReplyId,
-        ...(msg.instagramWindowEvidence ? { instagram_window_evidence: msg.instagramWindowEvidence } : {}),
-      },
-      { onConflict: 'conversation_id,message_id', ignoreDuplicates: true },
-    )
-    .select('id')
+  }
+  const insertInbound = (withEvidence: boolean) => db.from('messages').upsert({
+    ...inboundRow,
+    ...(withEvidence && msg.instagramWindowEvidence ? { instagram_window_evidence: msg.instagramWindowEvidence } : {}),
+  }, { onConflict: 'conversation_id,message_id', ignoreDuplicates: true }).select('id')
+  let { data: insertedRows, error: msgError } = await insertInbound(true)
+  // A rolling deployment must not lose customer messages before migration 190.
+  // Drop only unavailable evidence, never substitute receipt time as permission.
+  if (msg.instagramWindowEvidence && msgError && ['PGRST204', '42703'].includes(msgError.code)
+    && msgError.message.includes('instagram_window_evidence')) {
+    console.warn('[instagram inbound] migration 190 missing; saving message without window evidence', { accountId, conversationId: conversation.id })
+    const retry = await insertInbound(false)
+    insertedRows = retry.data
+    msgError = retry.error
+  }
 
   if (msgError) {
     console.error(`[${channel} inbound] error inserting message:`, msgError)

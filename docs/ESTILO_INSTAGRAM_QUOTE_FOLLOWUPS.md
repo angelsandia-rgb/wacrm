@@ -43,7 +43,7 @@ Ejemplo con producto ilustrativo:
 
 ## Despliegue y habilitación posteriores, pendientes de autorización
 
-- Aplicar `190_instagram_quote_followups.sql` **antes** de desplegar el código: el webhook directo empieza a guardar la columna de evidencia.
+- Aplicar `190_instagram_quote_followups.sql` **antes de activar el seguimiento**. El código puede desplegarse apagado sin la migración: si falta la columna de evidencia, el webhook reintenta únicamente la persistencia del mensaje sin esa columna y deja una advertencia. No convierte la hora de recepción en permiso de envío.
 - Mantener `ESTILO_INSTAGRAM_FOLLOWUP_ACCOUNT_ID` vacío para que programación y barrido permanezcan apagados. No se configuró esta variable en ningún entorno.
 - Tras autorización y resolución de la evidencia, limitar esa variable al UUID de Estilo y Confort indicado arriba. No activar `ai_configs.followups_enabled` para este propósito.
 - `ESTILO_INSTAGRAM_VERIFIED_AD_WINDOW_HOURS=0` por defecto. Solo configurar el número de horas expresamente acreditado para la cuenta; nunca usar 168 por el mero hecho de tener un `ad_id`. La variable no crea evidencia donde falta.

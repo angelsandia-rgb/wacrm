@@ -34,6 +34,8 @@ completo antes de tocar código.
 
 ## Estado actual
 
+**2026-11-30 — Codex: merge autorizado del PR #421.** CI aprobado; la migración 190 sigue pendiente y la API administrativa de Supabase respondió 401. Se agrega compatibilidad de recepción de Instagram sin la columna nueva: únicamente los errores de columna ausente permiten guardar el mensaje sin evidencia, conservando idempotencia y el bloqueo del seguimiento. No se activan variables ni se envían mensajes a clientes.
+
 **2026-11-29 — Codex: seguimiento de cotizaciones de Instagram preparado, apagado.** Cola a 48 horas, comprobación de respuesta/humano/cierre y ventana de Meta, auditoría y deduplicación; sin plantillas ni HUMAN_AGENT automático. Estilo y Confort usa Zernio y todavía falta acreditar evidencia de ventana extendida. No se aplicó la migración 190 ni se activó producción. Ver `docs/ESTILO_INSTAGRAM_QUOTE_FOLLOWUPS.md`.
 
 **2026-11-14 — Cesi, enganches humanos y catálogo por intención (Codex).** Prompt operativo de Casa Ceiba actualizado y verificado con enganche por beneficio real de cada producto, estilo comercial 70/30 y SAC preservado. Once casos de modelo aprobados sin efectos externos. Se prepara un PR para buscar productos nombrados fuera de los primeros 50, conservarlos tras respuestas «sí» y dar hasta 300 caracteres de ficha a tiendas, sin cambiar límites de hoteles. El prompt está activo; la mejora de catálogo sigue pendiente de publicación. Ver `docs/CASA_CEIBA_ENGANCHES_Y_CATALOGO_2026-11-14.md`.
