@@ -1,3 +1,5 @@
+import { scheduleInstagramQuoteFollowup, enabledQuoteFollowupAccount } from '@/lib/instagram/quote-followups'
+import { supabaseAdmin as followupAdmin } from '@/lib/ai/admin-client'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { renderQuotePdf } from '@/lib/pdf/quote-pdf'
 import { uploadCatalogPdf } from '@/lib/pdf/upload-pdf'
@@ -212,8 +214,9 @@ export async function sendQuoteToConversation(
     await db.from('quotes').update({ pdf_url: pdfUrl }).eq('id', quoteId).eq('account_id', accountId)
   }
 
+  let quoteMessageId = ''
   try {
-    await sendMessageToConversation(db, accountId, {
+    const delivered = await sendMessageToConversation(db, accountId, {
       conversationId,
       messageType: 'document',
       mediaUrl: pdfUrl,
@@ -221,6 +224,7 @@ export async function sendQuoteToConversation(
       contentText: 'Cotización',
       senderType,
     })
+    quoteMessageId = delivered.messageId
   } catch (err) {
     if (err instanceof SendMessageError) throw new SendQuoteError(err.message, err.status)
     throw err
@@ -231,6 +235,16 @@ export async function sendQuoteToConversation(
     .update({ sent_at: new Date().toISOString(), status: 'sent', auto_send_pending: false })
     .eq('id', quoteId)
     .eq('account_id', accountId)
+
+  if (enabledQuoteFollowupAccount() === accountId) {
+    try {
+      await scheduleInstagramQuoteFollowup(followupAdmin(), accountId, conversationId, quoteId, quoteMessageId)
+    } catch (error) {
+      // Delivery already succeeded: do not throw and invite a duplicate quote send.
+      console.error('[quotes] Instagram followup scheduling failed', { accountId, quoteId, conversationId, error })
+      await followupAdmin().from('messages').insert({ conversation_id: conversationId, sender_type: 'bot', content_type: 'internal_note', status: 'sent', content_text: `No se pudo programar el seguimiento de Julissa para la cotización ${quoteId}. Revisar el registro del servidor.` })
+    }
+  }
 
   if (askFollowUp) await sendQuoteFollowUp(db, accountId, conversationId, senderType)
 
@@ -280,13 +294,15 @@ export async function sendQuoteAsText(
   )
   const summary = ['Cotización:', ...lines, '', `Total: ${formatCurrency((quote as Quote).total, currency)}`].join('\n')
 
+  let quoteMessageId = ''
   try {
-    await sendMessageToConversation(db, accountId, {
+    const delivered = await sendMessageToConversation(db, accountId, {
       conversationId,
       messageType: 'text',
       contentText: summary,
       senderType,
     })
+    quoteMessageId = delivered.messageId
   } catch (err) {
     if (err instanceof SendMessageError) throw new SendQuoteError(err.message, err.status)
     throw err
@@ -297,6 +313,16 @@ export async function sendQuoteAsText(
     .update({ sent_at: new Date().toISOString(), status: 'sent', auto_send_pending: false })
     .eq('id', quoteId)
     .eq('account_id', accountId)
+
+  if (enabledQuoteFollowupAccount() === accountId) {
+    try {
+      await scheduleInstagramQuoteFollowup(followupAdmin(), accountId, conversationId, quoteId, quoteMessageId)
+    } catch (error) {
+      // Delivery already succeeded: do not throw and invite a duplicate quote send.
+      console.error('[quotes] Instagram followup scheduling failed', { accountId, quoteId, conversationId, error })
+      await followupAdmin().from('messages').insert({ conversation_id: conversationId, sender_type: 'bot', content_type: 'internal_note', status: 'sent', content_text: `No se pudo programar el seguimiento de Julissa para la cotización ${quoteId}. Revisar el registro del servidor.` })
+    }
+  }
 
   if (askFollowUp) await sendQuoteFollowUp(db, accountId, conversationId, senderType)
 }

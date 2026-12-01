@@ -34,6 +34,10 @@ completo antes de tocar código.
 
 ## Estado actual
 
+**2026-11-30 — Codex: merge autorizado del PR #421.** CI aprobado; la migración 190 sigue pendiente y la API administrativa de Supabase respondió 401. Se agrega compatibilidad de recepción de Instagram sin la columna nueva: únicamente los errores de columna ausente permiten guardar el mensaje sin evidencia, conservando idempotencia y el bloqueo del seguimiento. No se activan variables ni se envían mensajes a clientes.
+
+**2026-11-29 — Codex: seguimiento de cotizaciones de Instagram preparado, apagado.** Cola a 48 horas, comprobación de respuesta/humano/cierre y ventana de Meta, auditoría y deduplicación; sin plantillas ni HUMAN_AGENT automático. Estilo y Confort usa Zernio y todavía falta acreditar evidencia de ventana extendida. No se aplicó la migración 190 ni se activó producción. Ver `docs/ESTILO_INSTAGRAM_QUOTE_FOLLOWUPS.md`.
+
 **2026-11-14 — Cesi, enganches humanos y catálogo por intención (Codex).** Prompt operativo de Casa Ceiba actualizado y verificado con enganche por beneficio real de cada producto, estilo comercial 70/30 y SAC preservado. Once casos de modelo aprobados sin efectos externos. Se prepara un PR para buscar productos nombrados fuera de los primeros 50, conservarlos tras respuestas «sí» y dar hasta 300 caracteres de ficha a tiendas, sin cambiar límites de hoteles. El prompt está activo; la mejora de catálogo sigue pendiente de publicación. Ver `docs/CASA_CEIBA_ENGANCHES_Y_CATALOGO_2026-11-14.md`.
 
 **2026-11-14 — Casa Ceiba: revisión de #372–375 y refuerzo de ventas/SAC preparado (Codex).** #371 y migración 179 ya están publicados; #372–374 corrigen pagos, estados y municipio, y #375 documenta el modo autónomo activado. La lectura actual confirmó `orders_live=true`; falta el recorrido externo completo hasta entrega. Nueva rama `fix/casa-ceiba-sales-and-service`: venta consultiva sin presión, prioridad SAC, traspaso directo, confirmación sin promesa de retención, cancelación compatible con handoff y baja persistente para seguimientos/carritos. Prompt propio de Casa Ceiba preparado con política comercial vigente, sin modificar aún la configuración viva. Publicación pendiente de pruebas finales, PR y sí explícito de merge. Ver `docs/CASA_CEIBA_AUDITORIA_VENTAS_SAC_2026-11-14.md` para riesgos pendientes de pagos tardíos, alertas, conciliación y SAC operativo. Las entradas antiguas de estado siguientes son históricas.
@@ -6125,6 +6129,13 @@ ahora dice «después de responderle». Validado: typecheck, eslint, build, 3 19
 - **Problema:** en Casa Ceiba (pedido #1015, 24/11) el cliente escribió «¿en cuánto tiempo viene?», «¿viene hoy?» y «Si pedido 1015». La consulta en vivo a Shopify no se activó porque solo reconocía «#1015» o «mi pedido». Además, el límite de 12 respuestas pasó la conversación a un asesor justo en esa pregunta.
 - **Cambio:** `ORDER_STATUS_QUESTION_RE` reconoce «pedido 1015», «viene/llega hoy/mañana» y «en cuánto tiempo». `loadOrderStatuses` lee el número sin «#» y sigue exigiendo que el teléfono del pedido sea el del cliente. Pasado el límite, una pregunta de estado se responde igual, solo en cuentas con Shopify.
 - **Validación:** tsc, eslint, `npm test` 3256/3256 y CI en verde. Sin migración.
+
+
+### 2026-11-29 — Codex: seguimiento de Julissa en Instagram
+
+**2026-11-29 — Codex: seguimiento de cotizaciones de Instagram preparado, apagado.** Cola a 48 horas, comprobación de respuesta/humano/cierre y ventana de Meta, auditoría y deduplicación; sin plantillas ni HUMAN_AGENT automático. Estilo y Confort usa Zernio y todavía falta acreditar evidencia de ventana extendida. No se aplicó la migración 190 ni se activó producción. Ver `docs/ESTILO_INSTAGRAM_QUOTE_FOLLOWUPS.md`.
+
+Inspección de automatizaciones, IA, cotizaciones, webhooks y pipeline; consulta operativa de solo lectura. Implementación en rama `feat/instagram-quote-followup`. El cron existente consume tareas únicas, comprueba nuevamente antes del proveedor y deja los resultados inciertos sin reintento automático. Validación: 3296 pruebas completas y 83 específicas después de las guardas de datos ausentes; typecheck, ESLint y build aprobados, lockfile intacto. Tipos y build se validaron en un worktree limpio para excluir archivos temporales; build con heap de 4096 MB y repetición tras el aviso de seguridad de Next.js 16.4.2. Graphify no pudo ejecutarse por un fallo de su launcher. Pendiente autorización futura para despliegue, evidencia Meta/Zernio y activación; no se aplicó ninguna migración en producción ni se enviaron mensajes a clientes.
 
 ### 2026-11-29 — Claude Code (notificaciones en un celular compartido, PR #422)
 

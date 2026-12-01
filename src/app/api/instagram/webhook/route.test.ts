@@ -10,6 +10,7 @@ const h = vi.hoisted(() => ({
   findExistingInstagramContact: vi.fn(),
   state: {
     messageUpsertResult: [{ id: 'msg-1' }] as { id: string }[],
+    messageUpsertErrors: [] as { code: string; message: string }[],
     priorCustomerMsgCount: 0,
     replyContextParent: null as { id: string } | null,
     conversation: { id: 'conv-1', status: 'open', account_id: 'acc-1' },
@@ -104,7 +105,10 @@ vi.mock('@supabase/supabase-js', () => ({
             upsert: (row: Record<string, unknown>, options: unknown) => {
               h.state.upsertCalls.push({ row, options })
               return {
-                select: () => Promise.resolve({ data: h.state.messageUpsertResult, error: null }),
+                select: () => {
+                  const error = h.state.messageUpsertErrors.shift() ?? null
+                  return Promise.resolve({ data: error ? null : h.state.messageUpsertResult, error })
+                },
               }
             },
             update: (row: Record<string, unknown>) => {
@@ -189,6 +193,7 @@ async function runWebhook(event?: Record<string, unknown>) {
 beforeEach(() => {
   vi.clearAllMocks()
   h.state.messageUpsertResult = [{ id: 'msg-1' }]
+  h.state.messageUpsertErrors = []
   h.state.priorCustomerMsgCount = 0
   h.state.replyContextParent = null
   h.state.conversation = { id: 'conv-1', status: 'open', account_id: 'acc-1' }
@@ -206,6 +211,38 @@ beforeEach(() => {
 })
 
 describe('Instagram inbound webhook: idempotent insert', () => {
+  it.each(['PGRST204', '42703'])('preserves inbound delivery before migration 190 (%s)', async code => {
+    h.state.messageUpsertErrors = [{ code, message: 'column instagram_window_evidence does not exist' }]
+    await runWebhook()
+    expect(h.state.upsertCalls).toHaveLength(2)
+    expect(h.state.upsertCalls[0].row).toHaveProperty('instagram_window_evidence')
+    expect(h.state.upsertCalls[1].row).not.toHaveProperty('instagram_window_evidence')
+    expect(h.state.upsertCalls[1].options).toMatchObject({ ignoreDuplicates: true })
+    expect(h.dispatchInboundToAiReply).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not retry unrelated database failures without evidence', async () => {
+    h.state.messageUpsertErrors = [{ code: '42501', message: 'permission denied' }]
+    await runWebhook()
+    expect(h.state.upsertCalls).toHaveLength(1)
+    expect(h.dispatchInboundToAiReply).not.toHaveBeenCalled()
+  })
+
+  it('persists direct Meta message timestamp and CTD evidence for later window checks', async () => {
+    const timestamp = Date.parse('2026-11-25T12:00:00Z')
+    await runWebhook({ ...TEXT_MESSAGE, timestamp, message: {
+      ...TEXT_MESSAGE.message, referral: { source: 'ADS', type: 'OPEN_THREAD', ad_id: 'ad-1' },
+    } })
+    expect(h.state.upsertCalls[0].row).toMatchObject({ instagram_window_evidence: {
+      provider: 'meta', timestamp: '2026-11-25T12:00:00.000Z', ad_id: 'ad-1',
+    } })
+  })
+
+  it('does not grant an ad window from a standalone referral attached to a later event', async () => {
+    await runWebhook({ ...TEXT_MESSAGE, referral: { source: 'ADS', type: 'OPEN_THREAD', ad_id: 'ad-1' } })
+    expect(h.state.upsertCalls[0].row).toMatchObject({ instagram_window_evidence: { ad_id: null } })
+  })
+
   it('a genuine first delivery persists once and fans out downstream', async () => {
     await runWebhook()
 

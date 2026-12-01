@@ -146,6 +146,23 @@ function sendPathDb(
 }
 
 describe('sendInstagramMessageToConversation — send path', () => {
+  it('persists automated sends as bot and never applies HUMAN_AGENT', async () => {
+    const captured: CapturedWrites = {};
+    await sendInstagramMessageToConversation(sendPathDb(captured), 'acct-1', {
+      conversationId: 'cv-1', messageType: 'text', contentText: 'Hola', senderType: 'bot', humanAgentTag: true,
+    });
+    expect(captured.message?.sender_type).toBe('bot');
+    expect(mockedSendTextMessage).toHaveBeenLastCalledWith(expect.objectContaining({ humanAgentTag: false }));
+  });
+
+  it('runs final eligibility guard before calling the provider', async () => {
+    vi.mocked(mockedSendTextMessage).mockClear();
+    await expect(sendInstagramMessageToConversation(sendPathDb({}), 'acct-1', {
+      conversationId: 'cv-1', messageType: 'text', contentText: 'Hola', senderType: 'bot',
+    }, async () => { throw new Error('customer_replied'); })).rejects.toThrow('customer_replied');
+    expect(mockedSendTextMessage).not.toHaveBeenCalled();
+  });
+
   it('sends a text message and persists it', async () => {
     const captured: CapturedWrites = {};
     const result = await sendInstagramMessageToConversation(sendPathDb(captured), 'acct-1', {

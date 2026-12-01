@@ -1,3 +1,4 @@
+import { instagramWindowEvidence } from '@/lib/instagram/quote-followup-policy'
 import { NextResponse, after } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { decrypt } from '@/lib/whatsapp/encryption'
@@ -248,7 +249,8 @@ async function processWebhook(body: { entry?: InstagramWebhookEntry[] }) {
           config.account_id,
           config.user_id,
           accessToken,
-          referral
+          referral,
+          event.timestamp
         )
       } else {
         // Standalone referral, arriving just before the customer's
@@ -268,13 +270,14 @@ async function processWebhook(body: { entry?: InstagramWebhookEntry[] }) {
 }
 
 async function processMessagingEvent(
-  message: InstagramMessage,
+  message: InstagramMessage & { referral?: DmReferral },
   customerIgsid: string,
   isEcho: boolean,
   accountId: string,
   configOwnerUserId: string,
   accessToken: string,
-  referral: DmReferral | null = null
+  referral: DmReferral | null = null,
+  timestamp?: number
 ) {
   const { contentText, mediaUrl, contentType } = parseMessageContent(message)
 
@@ -311,6 +314,7 @@ async function processMessagingEvent(
     interactiveReplyId: message.quick_reply?.payload ?? null,
     replyToMid: message.reply_to?.mid ?? null,
     referral,
+    instagramWindowEvidence: instagramWindowEvidence(timestamp, message.referral),
     // Instagram gives no profile name inline on the message event —
     // resolved lazily here (Graph API call, best-effort, never throws)
     // only when findOrCreateContact determines the contact is new.

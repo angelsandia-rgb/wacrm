@@ -1,6 +1,13 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
+vi.mock('@/lib/instagram/quote-followups', () => ({
+  enabledQuoteFollowupAccount: vi.fn((): string | null => null),
+  scheduleInstagramQuoteFollowup: vi.fn().mockResolvedValue(undefined),
+}))
+vi.mock('@/lib/ai/admin-client', () => ({ supabaseAdmin: vi.fn(() => ({})) }))
+import { enabledQuoteFollowupAccount, scheduleInstagramQuoteFollowup } from '@/lib/instagram/quote-followups'
+
 vi.mock('@/lib/pdf/quote-pdf', () => ({
   renderQuotePdf: vi.fn().mockResolvedValue(Buffer.from('pdf-bytes')),
 }))
@@ -92,6 +99,8 @@ function makeSendDb(opts: {
 }
 
 beforeEach(() => {
+  vi.mocked(enabledQuoteFollowupAccount).mockReturnValue(null)
+  vi.mocked(scheduleInstagramQuoteFollowup).mockClear()
   h.renderQuotePdf.mockClear()
   h.uploadCatalogPdf.mockClear()
   h.sendMessageToConversation.mockClear()
@@ -99,6 +108,23 @@ beforeEach(() => {
 })
 
 describe('sendQuoteToConversation', () => {
+  it.each(['pdf', 'text'])('schedules only after confirmed %s delivery using its message id', async mode => {
+    vi.mocked(enabledQuoteFollowupAccount).mockReturnValue('acct-1')
+    const { db } = makeSendDb({ quote: { id: 'q1', pdf_url: 'https://existing.example.com/q.pdf', currency: 'GTQ', total: 750 }, items: [] })
+    if (mode === 'pdf') await sendQuoteToConversation(db, 'acct-1', 'q1', 'conv-1')
+    else await sendQuoteAsText(db, 'acct-1', 'q1', 'conv-1')
+    expect(scheduleInstagramQuoteFollowup).toHaveBeenCalledWith({}, 'acct-1', 'conv-1', 'q1', 'msg-1')
+    expect(vi.mocked(scheduleInstagramQuoteFollowup).mock.invocationCallOrder[0]).toBeGreaterThan(h.sendMessageToConversation.mock.invocationCallOrder[0])
+  })
+
+  it('does not schedule a quote whose provider send failed', async () => {
+    vi.mocked(enabledQuoteFollowupAccount).mockReturnValue('acct-1')
+    h.sendMessageToConversation.mockRejectedValueOnce(new Error('provider down'))
+    const { db } = makeSendDb({ quote: { id: 'q1', pdf_url: 'https://existing.example.com/q.pdf' } })
+    await expect(sendQuoteToConversation(db, 'acct-1', 'q1', 'conv-1')).rejects.toThrow('provider down')
+    expect(scheduleInstagramQuoteFollowup).not.toHaveBeenCalled()
+  })
+
   it('generates and persists a PDF when the quote has none yet', async () => {
     const { db, updates } = makeSendDb({
       quote: { id: 'q1', pdf_url: null },
