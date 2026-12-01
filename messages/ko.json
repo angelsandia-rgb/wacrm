@@ -1092,6 +1092,8 @@
       "quoteModePdfHint": "항목과 합계가 포함된 PDF 문서를 생성하여 전송합니다.",
       "quoteModeMessage": "메시지로",
       "quoteModeMessageHint": "항목과 합계를 첨부 파일 없이 일반 텍스트 메시지로 전송합니다.",
+      "quoteModeImage": "이미지로",
+      "quoteModeImageHint": "항목과 합계를 이미지로 전송합니다. Instagram에 적합합니다.",
       "menuLabel": "레스토랑 메뉴",
       "menuHint": "온라인에 이미 게시된 레스토랑 메뉴 PDF입니다. 고객이 메뉴를 요청하면 AI가 자동으로, 또는 받은편지함 작성창의 + 메뉴에서 전송합니다.",
       "menuUrlLabel": "메뉴 PDF 링크",

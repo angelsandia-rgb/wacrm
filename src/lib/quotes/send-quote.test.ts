@@ -284,6 +284,9 @@ describe('resolveQuoteDeliveryMode / sendQuoteByAccountPreference', () => {
     const pdf = makeSendDb({ quote: { id: 'q1' }, account: { quote_delivery_mode: 'pdf' } })
     expect(await resolveQuoteDeliveryMode(pdf.db, 'acct-1')).toBe('pdf')
 
+    const img = makeSendDb({ quote: { id: 'q1' }, account: { quote_delivery_mode: 'image' } })
+    expect(await resolveQuoteDeliveryMode(img.db, 'acct-1')).toBe('image')
+
     const missing = makeSendDb({ quote: { id: 'q1' }, account: null })
     expect(await resolveQuoteDeliveryMode(missing.db, 'acct-1')).toBe('pdf')
   })

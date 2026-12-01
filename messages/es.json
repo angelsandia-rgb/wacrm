@@ -1780,6 +1780,8 @@
       "quoteModePdfHint": "Se genera y se envía un documento PDF con el detalle y el total.",
       "quoteModeMessage": "Como mensaje",
       "quoteModeMessageHint": "Se envía el detalle y el total como un mensaje de texto, sin archivo adjunto.",
+      "quoteModeImage": "Como imagen",
+      "quoteModeImageHint": "Se envía una imagen con el detalle y el total, como una foto. Ideal para Instagram.",
       "menuLabel": "Menú del restaurante",
       "menuHint": "El PDF del menú de tu restaurante (ya publicado en línea). Se envía cuando un huésped pide el menú — automáticamente por la IA, o desde el menú + del cuadro de mensajes.",
       "menuUrlLabel": "Enlace del PDF del menú",
