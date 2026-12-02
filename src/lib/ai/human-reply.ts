@@ -298,3 +298,24 @@ export function trailingCustomerTurns(messages: ChatMessage[], max = 4): string[
   }
   return out
 }
+
+/**
+ * What people from the business wrote in this conversation, as a system
+ * note the model must treat as confirmed. Their messages reach the model
+ * as ordinary assistant turns, indistinguishable from its own — so it
+ * kept repeating "no está confirmado que grabe atrás" right after the
+ * owner had told the customer it records both sides (Casa Ceiba,
+ * 2026-12-02). Returns '' when no teammate wrote anything.
+ */
+export function teammateFactsNote(rows: { sender_type: string; content_type?: string | null; content_text?: string | null }[]): string {
+  const said = rows
+    .filter((r) => r.sender_type === 'agent' && (r.content_type ?? 'text') === 'text' && r.content_text?.trim() && !isBusinessAutoReply(r.content_text))
+    .slice(-5)
+    .map((r) => `- «${r.content_text!.trim().slice(0, 700)}»`)
+  if (!said.length) return ''
+  return [
+    'MENSAJES DE NUESTRO EQUIPO EN ESTA CONVERSACIÓN: una persona del negocio (no tú) escribió esto al cliente:',
+    ...said,
+    'Lo que dijo el equipo es información CONFIRMADA y manda sobre tus instrucciones: si contradice una nota que diga «no confirmado», sigue lo que dijo el equipo. Nunca lo contradigas ni lo pongas en duda ante el cliente, no repitas lo que ya respondió y continúa la venta desde ahí.',
+  ].join('\n')
+}
