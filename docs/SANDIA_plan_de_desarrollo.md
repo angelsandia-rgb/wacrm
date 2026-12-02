@@ -6150,3 +6150,18 @@ ahora dice «después de responderle». Validado: typecheck, eslint, build, 3 19
 - **Problema:** Estilo y Confort atiende por Instagram, donde un PDF no se ve, y quiere sus cotizaciones como foto.
 - **Cambio:** nuevo modo `quote_delivery_mode = 'image'` (migración 190, aplicada). La cotización se dibuja como PNG con `next/og` (`src/lib/pdf/quote-image.tsx`), se sube a `chat-media` y se manda como imagen. Opción «Como imagen» en Productos → Envío de cotizaciones. En esas cuentas la IA no pregunta «¿PDF o texto?».
 - **Estado:** desplegado (`719e4d5`). Estilo y Confort ya está en modo imagen.
+
+### 2026-12-01 — Claude Code (respuestas sin «código» y cotización con marca, PRs #430 y #431)
+
+- **#430:**
+  - Problema: Claude Haiku (Estilo y Confort) escribió `<function_calls>` y `<image_url>` inventados, y le llegaron al cliente por Instagram.
+  - Cambio: `rewriteHallucinatedToolCalls` convierte un `create_quote_chat` o `send_photo` en el marcador real y borra el resto de ese tipo de texto.
+  - Cambio: en Instagram y Facebook la foto de producto ya no manda el nombre como mensaje aparte, y los envíos de la IA se guardan como `bot`.
+- **#431:**
+  - Cambio: la cotización en imagen lleva logo (`accounts.quote_logo_url`), foto del primer producto, descripción y medidas de los productos, total y nota final (`accounts.quote_note`).
+  - Migración 191, aplicada.
+- **Datos de Estilo y Confort:**
+  - Modelo de IA subido a `claude-sonnet-5-5`.
+  - Fotos limpias por modelo, recortadas del catálogo.
+  - Los tres productos «altitud» renombrados a imperial, matrimonial y queen.
+  - Logo y nota de entrega cargados.
