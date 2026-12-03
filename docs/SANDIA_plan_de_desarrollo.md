@@ -6165,3 +6165,9 @@ ahora dice «después de responderle». Validado: typecheck, eslint, build, 3 19
   - Fotos limpias por modelo, recortadas del catálogo.
   - Los tres productos «altitud» renombrados a imperial, matrimonial y queen.
   - Logo y nota de entrega cargados.
+
+### 2026-12-02/03 — Claude Code (la IA respeta al equipo y plantillas con imagen en Zernio, PRs #433 y #434)
+
+- **#433:** los mensajes del equipo llegaban al modelo como turnos `assistant`, iguales a los suyos, y la IA contradijo al dueño en Casa Ceiba («no está confirmado que grabe atrás»). Ahora `teammateFactsNote` agrega al prompt del sistema los últimos mensajes del equipo como información confirmada que manda sobre las instrucciones. Aplica a todas las cuentas.
+- **#434:** en números de Zernio ya se pueden crear y editar plantillas con imagen. `metaComponentsToZernio` manda la URL pública de muestra en `example.header_handle` y Zernio la sube a Meta. Así las difusiones con flyer se arman desde la app, incluso desde el celular.
+- **Fuera de código:** la plantilla `evento_santa_13_diciembre` de Villa San Ricardo está enviada a revisión de Meta y espera el visto bueno del hotel por el costo.
