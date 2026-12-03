@@ -159,12 +159,12 @@ export async function PATCH(
       }
 
       if (config.provider === 'zernio') {
-        if (payload.header_type === 'image') {
+        // Image headers: Zernio takes the PUBLIC sample URL in
+        // example.header_handle and uploads it to Meta itself (a handle
+        // minted with our own META_APP_ID would be meaningless there).
+        if (payload.header_type === 'image' && !payload.header_media_url) {
           return NextResponse.json(
-            {
-              error:
-                'Image-header templates are not yet supported for Zernio-connected WhatsApp accounts. Use a text header, or connect WhatsApp directly to Meta instead.',
-            },
+            { error: 'Image-header templates on Zernio need the image uploaded (a public URL), not a Meta handle.' },
             { status: 400 },
           )
         }
@@ -176,7 +176,7 @@ export async function PATCH(
             templateName: existing.name,
             // Zernio's edit endpoint wants the lowercase-`type`
             // discriminator, same as its create endpoint.
-            components: metaComponentsToZernio(metaPayload.components ?? []),
+            components: metaComponentsToZernio(metaPayload.components ?? [], payload.header_media_url),
           })
         } catch (e) {
           const message = e instanceof Error ? e.message : 'Zernio edit failed.'
