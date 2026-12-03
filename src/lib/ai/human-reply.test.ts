@@ -8,6 +8,7 @@ import {
   humanReplySince,
   trailingCustomerTurns,
   type OutboundRow,
+  teammateFactsNote,
 } from './human-reply'
 
 const row = (over: Partial<OutboundRow>): OutboundRow => ({
@@ -121,5 +122,23 @@ describe('delayed WhatsApp Business automatic messages', () => {
     const query = { select: () => query, eq: () => query, neq: () => query, gt: async () => ({ data: [...echoes, row({ content_text: 'Recepción debe revisar.' })], error: null }) }
     const db = { from: () => query } as unknown as Parameters<typeof countHumanRepliesAfter>[0]
     expect(await countHumanRepliesAfter(db, 'conversation', inbound.created_at)).toBe(1)
+  })
+})
+
+describe('teammateFactsNote', () => {
+  it('lists what the team told the customer as confirmed facts', () => {
+    const note = teammateFactsNote([
+      { sender_type: 'customer', content_type: 'text', content_text: '¿Graba atrás?' },
+      { sender_type: 'bot', content_type: 'text', content_text: 'No está confirmado.' },
+      { sender_type: 'agent', content_type: 'image', content_text: null },
+      { sender_type: 'agent', content_type: 'text', content_text: 'Le confirmo que sí graba por ambos lados.' },
+    ])
+    expect(note).toContain('Le confirmo que sí graba por ambos lados.')
+    expect(note).not.toContain('No está confirmado.')
+    expect(note).toContain('CONFIRMADA')
+  })
+
+  it('is empty when no teammate wrote', () => {
+    expect(teammateFactsNote([{ sender_type: 'bot', content_type: 'text', content_text: 'Hola' }])).toBe('')
   })
 })

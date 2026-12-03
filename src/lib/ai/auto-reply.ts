@@ -106,6 +106,7 @@ import { teammateRepliedRecently,
   teammateTookOver,
   trailingCustomerTurns,
   trimTrailingAssistant,
+  teammateFactsNote,
 } from './human-reply'
 import { applySkillGates, isSkillEnabled } from './skills'
 import { openServiceCase } from '@/lib/shopify/service-cases'
@@ -1250,7 +1251,23 @@ export async function dispatchInboundToAiReply(
     const confirmationNote = isHotel ? hotelAvailabilityCommitment(businessTimeZone) : ''
     const eventNote = newEvent ? 'EVENT NEW QUOTATION: The guest explicitly requests a NEW event quotation. Continue assisting and collect only missing event type, date, guest count and service needs. Do not route merely because this is an event or group quotation. Never invent prices, capacity or confirmed availability. Existing quotes and quote numbers belong to hotel staff. Do not send lodging banners for event inquiries.' : ''
     const intakeNote = intakeAnswer ? 'HOTEL INTAKE ANSWER: The customer is answering your own previous request for booking details. Reuse and save the supplied dates, headcount and name with record_reservation. Ask only for missing details. Do not hand off merely because staff participated earlier. Availability, payments and booking changes still belong to reception.' : ''
-    const systemPrompt = [baseSystemPrompt, confirmationNote, eventNote, intakeNote, isHotel ? recentExchangeNote(messages) : '', teammateNote, receptionNote, isHotel ? HOTEL_DIRECT_SERVICE_POLICY : '', isHotel ? HOTEL_FAMILY_LODGING_POLICY : ''].filter(Boolean).join('\n\n')
+    // Facts a teammate already gave this customer outrank the prompt.
+    let staffFactsNote = ''
+    try {
+      let staffQuery = db
+        .from('messages')
+        .select('sender_type, content_type, content_text, created_at')
+        .eq('conversation_id', conversationId)
+        .eq('sender_type', 'agent')
+        .order('created_at', { ascending: false })
+        .limit(10)
+      if (conv.ai_context_reset_at) staffQuery = staffQuery.gt('created_at', conv.ai_context_reset_at)
+      const { data: staffRows } = await staffQuery
+      staffFactsNote = teammateFactsNote(((staffRows ?? []) as { sender_type: string; content_type: string; content_text: string | null }[]).reverse())
+    } catch (err) {
+      console.error('[ai auto-reply] teammate facts lookup failed:', describeError(err))
+    }
+    const systemPrompt = [baseSystemPrompt, confirmationNote, staffFactsNote, eventNote, intakeNote, isHotel ? recentExchangeNote(messages) : '', teammateNote, receptionNote, isHotel ? HOTEL_DIRECT_SERVICE_POLICY : '', isHotel ? HOTEL_FAMILY_LODGING_POLICY : ''].filter(Boolean).join('\n\n')
 
     let generation: GenerateResult
     try {
