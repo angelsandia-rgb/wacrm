@@ -174,17 +174,12 @@ export async function POST(request: Request) {
       }
 
       if (config.provider === 'zernio') {
-        // Image-header handles are scoped to the Meta App that
-        // uploaded them (see ensureImageHeaderHandle) — Zernio submits
-        // through its own app, so a handle minted with our
-        // META_APP_ID would be meaningless there. Text/no-header
-        // templates have no such dependency.
-        if (payload.header_type === 'image') {
+        // Image headers: Zernio takes the PUBLIC sample URL in
+        // example.header_handle and uploads it to Meta itself (a handle
+        // minted with our own META_APP_ID would be meaningless there).
+        if (payload.header_type === 'image' && !payload.header_media_url) {
           return NextResponse.json(
-            {
-              error:
-                'Image-header templates are not yet supported for Zernio-connected WhatsApp accounts. Use a text header, or connect WhatsApp directly to Meta instead.',
-            },
+            { error: 'Image-header templates on Zernio need the image uploaded (a public URL), not a Meta handle.' },
             { status: 400 },
           )
         }
@@ -202,7 +197,7 @@ export async function POST(request: Request) {
             language: payload.language,
             // Zernio's create endpoint validates components with a
             // lowercase-`type` discriminator, unlike Meta's own API.
-            components: metaComponentsToZernio(metaPayload.components ?? []),
+            components: metaComponentsToZernio(metaPayload.components ?? [], payload.header_media_url),
           })
           metaTemplateId = created.id
           metaStatus = created.status

@@ -172,3 +172,19 @@ describe('metaComponentsToZernio', () => {
     ]);
   });
 });
+
+describe('metaComponentsToZernio — media header sample (Zernio)', () => {
+  it('puts the public image URL in example.header_handle', () => {
+    const out = metaComponentsToZernio(
+      [{ type: 'HEADER', format: 'IMAGE', example: { header_url: ['https://x/a.jpg'] } }, { type: 'BODY', text: 'Hola' }],
+      'https://x/a.jpg',
+    )
+    expect(out[0]).toEqual({ type: 'header', format: 'image', example: { header_handle: ['https://x/a.jpg'] } })
+    expect(out[1]).toEqual({ type: 'body', text: 'Hola' })
+  })
+
+  it('leaves a text header untouched', () => {
+    const out = metaComponentsToZernio([{ type: 'HEADER', format: 'TEXT', text: 'Hola' }], 'https://x/a.jpg')
+    expect(out[0]).toEqual({ type: 'header', format: 'text', text: 'Hola' })
+  })
+})

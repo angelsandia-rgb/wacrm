@@ -189,6 +189,9 @@ interface ZernioButtonPayload {
  *  schema accepts the array `buildMetaTemplatePayload` produces. */
 export function metaComponentsToZernio(
   components: MetaComponent[],
+  /** Public sample URL for a media header: Zernio wants it in
+   *  `example.header_handle` and uploads it to Meta itself. */
+  headerMediaUrl?: string | null,
 ): ZernioComponent[] {
   return components.map((c) => {
     const out: ZernioComponent = {
@@ -199,6 +202,9 @@ export function metaComponentsToZernio(
     }
     if (c.text !== undefined) out.text = c.text;
     if (c.example !== undefined) out.example = c.example;
+    if (c.type === 'HEADER' && c.format && c.format !== 'TEXT' && headerMediaUrl) {
+      out.example = { header_handle: [headerMediaUrl] };
+    }
     if (c.buttons) {
       out.buttons = c.buttons.map((b) => {
         const btn: ZernioButtonPayload = {
