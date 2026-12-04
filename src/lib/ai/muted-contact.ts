@@ -45,3 +45,35 @@ export async function contactMutesAi(db: SupabaseClient, contactId: string | nul
     return false
   }
 }
+
+/**
+ * Another business selling TO this number: its auto-greeting, its sales
+ * rep's intro or its broadcast promos (VSR 2026-11-28/30: the AI replied to
+ * a coat shop as if it were the seller, and to a furniture promo). Only the
+ * seller's own voice counts — a guest asking "¿tienen promoción?" never matches.
+ */
+const VENDOR_VOICE = [
+  /bienvenid[@oa]s? a .{1,40}\b(shop|store|tienda|boutique)\b/i,
+  /te saluda .{1,30}(asesor|un gusto asesorarte)|ser[eé] tu asesor[ae]? de ventas/i,
+  /gracias por (tu )?inter[eé]s(arte)? en nuestros? (producto|servicio|marca)/i,
+  /haz tu pedido|aparta el tuyo|preparando los pedidos/i,
+  /visa ?cuotas/i,
+  /datos para (confirmar|completar) tu (compra|pedido)/i,
+  /nos comparte sus datos para el env[ií]o/i,
+]
+
+export function isVendorThread(messages: { role: string; content: string }[]): boolean {
+  return messages.some((m) => m.role === 'user' && VENDOR_VOICE.some((re) => re.test(m.content)))
+}
+
+const textKey = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim().toLowerCase()
+
+/**
+ * The reply only repeats something a teammate already wrote in this thread
+ * (VSR 2026-11-29: staff had asked a vendor for "3 por favor"; the AI sent
+ * "3 por favor" again, placing a second order). Never the bot's to send.
+ */
+export function echoesStaffMessage(reply: string, messages: { role: string; content: string; senderType?: string }[]): boolean {
+  const key = textKey(reply)
+  return key.length > 0 && messages.some((m) => m.senderType === 'agent' && textKey(m.content) === key)
+}
