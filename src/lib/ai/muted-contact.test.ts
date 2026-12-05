@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { aiSilencedByTags, isAiMuteTag } from './muted-contact'
+import { aiSilencedByTags, echoesStaffMessage, isAiMuteTag, isVendorThread } from './muted-contact'
 import { isSpecialRateTalk } from './hotel-media-intent'
 import { claimsOrderRegistration, customerRequestedCatalog } from './auto-reply'
 
@@ -90,5 +90,40 @@ describe('IA solo para contactos de prueba (Casa Ceiba 2026-11-17)', () => {
   it('with the switch off nothing changes', () => {
     expect(aiSilencedByTags([], false)).toBe(false)
     expect(aiSilencedByTags(['Proveedor'], false)).toBe(true)
+  })
+})
+
+describe('VSR review 2026-12-03: vendors and staff echoes', () => {
+  const u = (content: string) => ({ role: 'user', content })
+  it('a business selling to the hotel is a vendor thread', () => {
+    for (const t of [
+      'Bienvenid@ a Valentina\'s shop ✨ En momento te estaremos atendiendo',
+      '✨ Hola Es un Gusto atenderte te saluda Saida 🤗 💜 seré tu asesora de ventas en línea',
+      'Hola buenas tardes! Gracias por interesarte en nuestro producto. Te saluda Luis, un gusto asesorarte',
+      '💳 Hasta 48 VisaCuotas SIN RECARGO',
+      '📦 ¡Ya estamos preparando los pedidos de hoy! 📲 ¡Haz tu pedido ahora y aparta el tuyo!',
+      'Datos para confirmar tu compra : 👑 Dirección exacta',
+      'Nos comparte sus datos para el envio 😀',
+    ]) expect(isVendorThread([u(t)]), t).toBe(true)
+  })
+  it('guests are not vendors', () => {
+    for (const t of [
+      '¿Tienen alguna promoción para diciembre?',
+      'Bienvenidos a todos, somos 4 personas',
+      'Me puede apartar porfa',
+      '¿Puedo pagar con Visa en cuotas?',
+      'Quisiera hacer un pedido al restaurante',
+    ]) expect(isVendorThread([u(t)]), t).toBe(false)
+    // Only the customer's side counts.
+    expect(isVendorThread([{ role: 'assistant', content: 'Haz tu pedido aquí' }])).toBe(false)
+  })
+  it('a reply that only repeats a teammate message is an echo', () => {
+    const msgs = [{ role: 'assistant', content: '3 por favor', senderType: 'agent' }, u('Se lo enviamos')]
+    expect(echoesStaffMessage('3 por favor', msgs)).toBe(true)
+    expect(echoesStaffMessage('3, por favor.', msgs)).toBe(true)
+    expect(echoesStaffMessage('Con gusto, ¿para qué fecha?', msgs)).toBe(false)
+    // The bot's own earlier line is not a staff message.
+    expect(echoesStaffMessage('3 por favor', [{ role: 'assistant', content: '3 por favor' }])).toBe(false)
+    expect(echoesStaffMessage('', msgs)).toBe(false)
   })
 })

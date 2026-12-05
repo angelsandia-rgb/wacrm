@@ -37,7 +37,7 @@ import { AiError, type AiConfig, type ChatMessage } from './types'
 import { buildHandoffSummary } from './handoff'
 import { logAiUsage } from './usage'
 import { isClosingMessage } from './followups'
-import { contactMutesAi } from './muted-contact'
+import { contactMutesAi, echoesStaffMessage, isVendorThread } from './muted-contact'
 import { detectCommercialOptOut, persistCommercialOptOut } from './commercial-preferences'
 import { hotelAvailabilityCommitment, withAvailabilityConfirmationTiming, conciseAvailabilityNotice, hasAvailabilityTiming, isAfterHours, withAttentionHours } from './attention-hours'
 import { earlierUserMessages, latestUserMessage, previousAssistantMessage } from './query'
@@ -786,6 +786,12 @@ export async function dispatchInboundToAiReply(
       }
     }
     if (messages.length === 0) return
+    // Another business selling to this number (its greeting, sales rep or
+    // promo broadcast) — not a customer; the team tags it "Proveedor" if it stays.
+    if (isVendorThread(messages)) {
+      console.warn(`[ai auto-reply] conversation ${conversationId}: vendor/promo thread, no reply`)
+      return
+    }
     // The debounce above (waitForQuietPeriod) should guarantee this
     // dispatch is the only one running for this burst, but the two
     // aren't perfectly atomic: a second dispatch can still read the
@@ -1348,6 +1354,13 @@ export async function dispatchInboundToAiReply(
         })
         return
       }
+    }
+
+    // Repeating a teammate's own line is never an answer (it re-placed a
+    // supplier order once). Stand down; no markers run either.
+    if (echoesStaffMessage(generation.text, messages)) {
+      console.warn(`[ai auto-reply] conversation ${conversationId}: reply only repeats a staff message, not sent`)
+      return
     }
 
     // Store: "lo estoy registrando" with no order marker — retry once with an
