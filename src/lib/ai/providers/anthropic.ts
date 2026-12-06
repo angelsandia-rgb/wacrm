@@ -1,5 +1,5 @@
 import { AiError, type ChatMessage, type ProviderResult } from '../types'
-import { MAX_OUTPUT_TOKENS } from '../defaults'
+import { DYNAMIC_CONTEXT_HEADER, MAX_OUTPUT_TOKENS } from '../defaults'
 import {
   mergeConsecutive,
   normalizeUsage,
@@ -13,7 +13,35 @@ const ANTHROPIC_VERSION = '2023-06-01'
 
 interface AnthropicResponse {
   content?: { type?: string; text?: string }[]
-  usage?: { input_tokens?: number; output_tokens?: number }
+  usage?: {
+    input_tokens?: number
+    output_tokens?: number
+    cache_read_input_tokens?: number
+    cache_creation_input_tokens?: number
+  }
+}
+
+type SystemBlock = { type: 'text'; text: string; cache_control?: { type: 'ephemeral' } }
+
+/**
+ * Anthropic only caches up to an explicit `cache_control` breakpoint
+ * (unlike OpenAI, which caches any repeated prefix on its own). The
+ * prompt from `buildSystemPrompt` is a stable per-account prefix (rules,
+ * business context, catalog) followed by a per-call tail that starts at
+ * `DYNAMIC_CONTEXT_HEADER` (clock, contact facts, retrieved knowledge).
+ * Mark the end of the stable prefix so every reply after the first in
+ * the cache window reads it at the cached rate. With no header (draft
+ * prompts, tests) the whole prompt is the prefix. A prefix below the
+ * model's minimum cacheable length is simply not cached — no error.
+ */
+export function toAnthropicSystem(systemPrompt: string): SystemBlock[] {
+  const cut = systemPrompt.indexOf(DYNAMIC_CONTEXT_HEADER)
+  const prefix = cut > 0 ? systemPrompt.slice(0, cut).trimEnd() : systemPrompt
+  const blocks: SystemBlock[] = [
+    { type: 'text', text: prefix, cache_control: { type: 'ephemeral' } },
+  ]
+  if (cut > 0) blocks.push({ type: 'text', text: systemPrompt.slice(cut) })
+  return blocks
 }
 
 /**
@@ -93,7 +121,7 @@ export async function generateAnthropic(args: ProviderArgs): Promise<ProviderRes
       },
       body: JSON.stringify({
         model,
-        system: systemPrompt,
+        system: toAnthropicSystem(systemPrompt),
         max_tokens: MAX_OUTPUT_TOKENS,
         messages: toAnthropicMessages(normalizeForAnthropic(messages)),
       }),
@@ -119,9 +147,17 @@ export async function generateAnthropic(args: ProviderArgs): Promise<ProviderRes
     })
   }
   // Anthropic reports input/output but no total — normalizeUsage sums.
+  // Its `input_tokens` excludes cache reads and writes, so add them back
+  // to keep `prompt_tokens` comparable with OpenAI rows in ai_usage_log.
+  const u = data?.usage
+  const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0)
   const usage = normalizeUsage({
-    prompt: data?.usage?.input_tokens,
-    completion: data?.usage?.output_tokens,
+    prompt:
+      u?.input_tokens === undefined
+        ? undefined
+        : n(u.input_tokens) + n(u.cache_read_input_tokens) + n(u.cache_creation_input_tokens),
+    completion: u?.output_tokens,
+    cached: u?.cache_read_input_tokens,
   })
   return { text, usage }
 }

@@ -6179,3 +6179,10 @@ ahora dice «después de responderle». Validado: typecheck, eslint, build, 3 19
 - **`echoesStaffMessage`:** si la respuesta solo repite un mensaje del equipo, no se envía ni se ejecutan marcadores.
 - Las etiquetas Proveedor / Personal siguen siendo el silencio permanente. Desplegado y verificado (`GIT_SHA` 239a9500, `/api/health` 200).
 - **Pendiente del hotel:** confirmar si la Suite Clásica acepta mascotas (la IA y el equipo dicen cosas distintas) y agregar que la Junior Suite tipo casita tiene tina.
+
+### 2026-12-06 — Claude Code (caché de prompts para Anthropic)
+
+- **Origen:** `ai_usage_log` de los últimos 7 días: Estilo y Confort (Claude) tuvo 0 % de tokens en caché, mientras las cuentas de OpenAI rondan 45–51 %. Anthropic solo cachea hasta un `cache_control` explícito y el adaptador mandaba `system` como texto plano.
+- **Cambio:** `toAnthropicSystem` parte el prompt en `DYNAMIC_CONTEXT_HEADER` (nuevo export de `defaults.ts`, el mismo encabezado que ya abría la parte variable) y marca el prefijo estable con `cache_control: ephemeral`. La parte variable (fecha, datos del contacto, conocimiento recuperado) queda sin cachear.
+- **Uso:** `input_tokens` de Anthropic no incluye lecturas ni escrituras de caché; ahora `prompt_tokens` las suma y `cached_prompt_tokens` guarda las lecturas, comparable con OpenAI.
+- **Fuera de código (Casa Ceiba):** fichas de producto movidas a la base de conocimiento (5 documentos por categoría + drone y retrovisores); prompt de 21 000 a 18 400 caracteres.

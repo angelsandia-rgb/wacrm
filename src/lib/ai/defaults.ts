@@ -367,6 +367,15 @@ export interface AutoReplyCalendarContext {
  * the user typed. Auto-reply mode additionally teaches the handoff
  * protocol.
  */
+/**
+ * Opens the per-call part of the system prompt (`tail` in
+ * `buildSystemPrompt`). Everything before it is stable per account, so
+ * providers that need an explicit cache breakpoint (Anthropic) split the
+ * prompt right here and cache the prefix.
+ */
+export const DYNAMIC_CONTEXT_HEADER =
+  'CONTEXT FOR THIS CONVERSATION AND THIS MOMENT — everything earlier in this prompt still applies; where a line below says "above" or "below", it means elsewhere in this prompt.'
+
 export function buildSystemPrompt(args: {
   userPrompt: string | null
   mode: 'draft' | 'auto_reply'
@@ -837,7 +846,7 @@ export function buildSystemPrompt(args: {
 
   if (tail.length > 0) {
     parts.push(
-      'CONTEXT FOR THIS CONVERSATION AND THIS MOMENT — everything earlier in this prompt still applies; where a line below says "above" or "below", it means elsewhere in this prompt.',
+      DYNAMIC_CONTEXT_HEADER,
       ...tail,
     )
   }
