@@ -6171,3 +6171,11 @@ ahora dice «después de responderle». Validado: typecheck, eslint, build, 3 19
 - **#433:** los mensajes del equipo llegaban al modelo como turnos `assistant`, iguales a los suyos, y la IA contradijo al dueño en Casa Ceiba («no está confirmado que grabe atrás»). Ahora `teammateFactsNote` agrega al prompt del sistema los últimos mensajes del equipo como información confirmada que manda sobre las instrucciones. Aplica a todas las cuentas.
 - **#434:** en números de Zernio ya se pueden crear y editar plantillas con imagen. `metaComponentsToZernio` manda la URL pública de muestra en `example.header_handle` y Zernio la sube a Meta. Así las difusiones con flyer se arman desde la app, incluso desde el celular.
 - **Fuera de código:** la plantilla `evento_santa_13_diciembre` de Villa San Ricardo está enviada a revisión de Meta y espera el visto bueno del hotel por el costo.
+
+### 2026-12-05 — Claude Code (la IA no responde a vendedores ni repite al equipo, PR #436)
+
+- **Origen:** revisión de Villa San Ricardo del 26/11 al 3/12. La IA le contestó a una tienda de abrigos como si fuera la vendedora, respondió promociones de muebles y repitió «3 por favor» (un pedido del equipo) a un proveedor.
+- **`isVendorThread`:** si el contacto escribe con voz de vendedor (saludo de tienda, «te saluda X, tu asesora», VisaCuotas, «haz tu pedido», «datos para confirmar tu compra»…), la IA no responde. Solo cuenta lo que escribe el contacto.
+- **`echoesStaffMessage`:** si la respuesta solo repite un mensaje del equipo, no se envía ni se ejecutan marcadores.
+- Las etiquetas Proveedor / Personal siguen siendo el silencio permanente. Desplegado y verificado (`GIT_SHA` 239a9500, `/api/health` 200).
+- **Pendiente del hotel:** confirmar si la Suite Clásica acepta mascotas (la IA y el equipo dicen cosas distintas) y agregar que la Junior Suite tipo casita tiene tina.
