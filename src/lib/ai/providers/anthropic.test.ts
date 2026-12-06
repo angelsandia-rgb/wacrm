@@ -136,3 +136,45 @@ describe('generateAnthropic — inbound photos', () => {
     ])
   })
 })
+
+describe('prompt caching', () => {
+  it('caches the stable prefix and leaves the per-call tail uncached', async () => {
+    const { DYNAMIC_CONTEXT_HEADER } = await import('../defaults')
+    const prompt = `RULES\n\nCATALOG\n\n${DYNAMIC_CONTEXT_HEADER}\n\nToday is Monday`
+    const { toAnthropicSystem } = await import('./anthropic')
+    expect(toAnthropicSystem(prompt)).toEqual([
+      { type: 'text', text: 'RULES\n\nCATALOG', cache_control: { type: 'ephemeral' } },
+      { type: 'text', text: `${DYNAMIC_CONTEXT_HEADER}\n\nToday is Monday` },
+    ])
+  })
+
+  it('caches the whole prompt when there is no per-call tail', async () => {
+    vi.mocked(fetch).mockResolvedValueOnce(okResponse({ content: [{ type: 'text', text: 'ok' }] }))
+    await generateAnthropic({ ...baseArgs, messages: [{ role: 'user', content: 'hola' }] })
+    const body = JSON.parse((vi.mocked(fetch).mock.calls[0][1] as RequestInit).body as string)
+    expect(body.system).toEqual([
+      { type: 'text', text: 'be helpful', cache_control: { type: 'ephemeral' } },
+    ])
+  })
+
+  it('counts cache reads and writes as prompt tokens and reports reads as cached', async () => {
+    vi.mocked(fetch).mockResolvedValueOnce(
+      okResponse({
+        content: [{ type: 'text', text: 'ok' }],
+        usage: {
+          input_tokens: 200,
+          cache_read_input_tokens: 9000,
+          cache_creation_input_tokens: 0,
+          output_tokens: 80,
+        },
+      }),
+    )
+    const res = await generateAnthropic({ ...baseArgs, messages: [{ role: 'user', content: 'hola' }] })
+    expect(res.usage).toEqual({
+      promptTokens: 9200,
+      completionTokens: 80,
+      totalTokens: 9280,
+      cachedPromptTokens: 9000,
+    })
+  })
+})
