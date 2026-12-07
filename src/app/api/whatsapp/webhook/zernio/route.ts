@@ -14,7 +14,7 @@ import { handleStatusUpdate } from '@/app/api/whatsapp/webhook/route'
 import { handleTemplateWebhookChange } from '@/lib/whatsapp/template-webhook'
 import { handleOutboundEchoMessageForZernioConversation } from '@/lib/messaging/dm-inbound'
 import { inboundCreatedAt } from '@/lib/messaging/inbound-timestamp'
-import { extractWhatsAppAdReferral } from '@/lib/zernio/webhook-referral'
+import { extractWhatsAppAdReferral, extractZernioConversationAdReferral } from '@/lib/zernio/webhook-referral'
 
 // Same reasoning as the other Zernio webhook routes: after() can fan
 // out to several DB round-trips per inbound message.
@@ -121,6 +121,10 @@ interface ZernioWebhookConversation {
   participantName?: string
   participantUsername?: string
   status: string
+  /** Zernio's stored CTWA fields (`ctwa_clid`, `ctwa_source_id`, …) — see `extractZernioConversationAdReferral`. */
+  metadata?: Record<string, unknown> | null
+  /** Zernio's resolved ad (`adId`, `name`, `campaignId`, …) for a CTWA conversation. */
+  adAttribution?: Record<string, unknown> | null
 }
 
 interface ZernioWebhookPayload {
@@ -316,7 +320,7 @@ async function processZernioEvent(payload: ZernioWebhookPayload, config: any) {
   const message = payload.message
   if (message.direction !== 'incoming') return
 
-  await processInboundMessage(message, config, payload.timestamp)
+  await processInboundMessage(message, config, payload.timestamp, payload.conversation)
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -483,6 +487,11 @@ async function processConversationStarted(conversation: ZernioWebhookConversatio
   // Same self-healing check `processInboundMessage` already does —
   // needed here too since this is often the FIRST thing to run for a
   // brand-new conversation, before any inbound message ever arrives.
+  // `conversation.started` carries Zernio's stored conversation, where the
+  // click-to-WhatsApp ad lands (`metadata.ctwa_*` + `adAttribution`).
+  const adReferral = extractZernioConversationAdReferral(conversation)
+  if (adReferral) await saveAdReferral(accountId, contactRecord.id, adReferral)
+
   if (conv.zernio_conversation_id !== conversation.id) {
     await supabaseAdmin()
       .from('conversations')
@@ -507,6 +516,14 @@ async function processConversationStarted(conversation: ZernioWebhookConversatio
   }
 }
 
+/** First touch only: never overwrites an ad already stored on the contact. */
+async function saveAdReferral(accountId: string, contactId: string, referral: Record<string, unknown>) {
+  const { error } = await supabaseAdmin()
+    .from('contacts').update({ referral })
+    .eq('id', contactId).eq('account_id', accountId).is('referral', null)
+  if (error) console.error('[whatsapp zernio webhook] saving ad referral failed:', error.message)
+}
+
 const ALLOWED_CONTENT_TYPES = new Set(['text', 'image', 'document', 'audio', 'video'])
 
 function toContentType(attachmentType: string): string {
@@ -515,8 +532,13 @@ function toContentType(attachmentType: string): string {
   return ALLOWED_CONTENT_TYPES.has(attachmentType) ? attachmentType : 'text'
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-async function processInboundMessage(message: ZernioWebhookMessage, config: any, eventTimestamp?: string) {
+async function processInboundMessage(
+  message: ZernioWebhookMessage,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  config: any,
+  eventTimestamp?: string,
+  envelopeConversation?: ZernioWebhookConversation,
+) {
   const accountId = config.account_id
   const configOwnerUserId = config.user_id
   const senderPhone = normalizePhone(message.sender.phoneNumber || message.sender.id)
@@ -556,12 +578,17 @@ async function processInboundMessage(message: ZernioWebhookMessage, config: any,
   // Click-to-WhatsApp ad that brought this customer (first touch only, like
   // IG/FB): feeds "Ventas por anuncio" in /kpis and the ad-linked Purchase.
   // ponytail: first-touch only; a returning customer's new ad click keeps the old ad.
-  const adReferral = extractWhatsAppAdReferral(message.metadata)
+  const adReferral =
+    extractWhatsAppAdReferral(message.metadata) ?? extractZernioConversationAdReferral(envelopeConversation)
   if (adReferral) {
-    const { error } = await supabaseAdmin()
-      .from('contacts').update({ referral: adReferral })
-      .eq('id', contactRecord.id).eq('account_id', accountId).is('referral', null)
-    if (error) console.error('[whatsapp zernio webhook] saving ad referral failed:', error.message)
+    await saveAdReferral(accountId, contactRecord.id, adReferral)
+  } else if (convResult.created) {
+    // A new chat with no ad data: log only the key names (no values, no
+    // personal data) so the next CTWA test shows where Zernio puts them.
+    console.info('[whatsapp zernio webhook] new conversation without ad referral; metadata keys:', {
+      message: Object.keys(message.metadata ?? {}),
+      conversation: Object.keys(envelopeConversation ?? {}),
+    })
   }
 
   const attachment = message.attachments?.[0]
