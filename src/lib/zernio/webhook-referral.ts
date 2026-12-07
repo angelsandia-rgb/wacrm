@@ -75,3 +75,38 @@ export function extractWhatsAppAdReferral(metadata: unknown): DmReferral | null 
   }
   return Object.fromEntries(Object.entries(out).filter(([, v]) => v !== undefined)) as DmReferral
 }
+
+/**
+ * Same attribution, read from Zernio's stored conversation object (as sent
+ * on `conversation.started`, and on any event that carries `conversation`):
+ * Zernio flattens Meta's referral into `metadata.ctwa_*` and resolves the ad
+ * into a sibling `adAttribution` object. The first live CTWA campaign
+ * (Casa Ceiba, 2026-11-29 → 12-03: 30 conversations per Meta) left
+ * `contacts.referral` empty everywhere, so `message.metadata` alone isn't a
+ * reliable source — this is the second place to look.
+ */
+export function extractZernioConversationAdReferral(conversation: unknown): DmReferral | null {
+  if (!conversation || typeof conversation !== 'object') return null
+  const c = conversation as Record<string, unknown>
+  const md = (c.metadata && typeof c.metadata === 'object' ? c.metadata : {}) as Record<string, unknown>
+  const ad = (c.adAttribution && typeof c.adAttribution === 'object' ? c.adAttribution : {}) as Record<string, unknown>
+  const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : undefined)
+  const ctwaClid = str(md.ctwa_clid)
+  const adId = str(ad.adId) ?? str(md.ctwa_source_id)
+  if (!ctwaClid && !adId) return null
+  const out: DmReferral = {
+    source: 'ADS',
+    channel: 'whatsapp',
+    ad_id: adId,
+    ad_name: str(ad.name),
+    campaign_id: str(ad.campaignId),
+    campaign_name: str(ad.campaignName),
+    adset_id: str(ad.adSetId),
+    adset_name: str(ad.adSetName),
+    headline: str(md.ctwa_headline),
+    source_url: str(md.ctwa_source_url),
+    ctwa_clid: ctwaClid,
+    captured_at: new Date().toISOString(),
+  }
+  return Object.fromEntries(Object.entries(out).filter(([, v]) => v !== undefined)) as DmReferral
+}

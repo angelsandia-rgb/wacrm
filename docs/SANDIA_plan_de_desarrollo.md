@@ -6186,3 +6186,10 @@ ahora dice «después de responderle». Validado: typecheck, eslint, build, 3 19
 - **Cambio:** `toAnthropicSystem` parte el prompt en `DYNAMIC_CONTEXT_HEADER` (nuevo export de `defaults.ts`, el mismo encabezado que ya abría la parte variable) y marca el prefijo estable con `cache_control: ephemeral`. La parte variable (fecha, datos del contacto, conocimiento recuperado) queda sin cachear.
 - **Uso:** `input_tokens` de Anthropic no incluye lecturas ni escrituras de caché; ahora `prompt_tokens` las suma y `cached_prompt_tokens` guarda las lecturas, comparable con OpenAI.
 - **Fuera de código (Casa Ceiba):** fichas de producto movidas a la base de conocimiento (5 documentos por categoría + drone y retrovisores); prompt de 21 000 a 18 400 caracteres.
+
+### 2026-12-06 — Claude Code (anuncio de origen en chats de WhatsApp)
+
+- **Origen:** la campaña de clic a WhatsApp del drone de Casa Ceiba (29/11–3/12) tuvo 30 conversaciones según Meta, pero ningún contacto quedó con `contacts.referral`. El #410 leía el anuncio solo de `message.metadata` y nunca se había probado con un anuncio real.
+- **Cambio:** `extractZernioConversationAdReferral` lee el objeto de conversación que guarda Zernio (`metadata.ctwa_*` + `adAttribution`). Se usa en `conversation.started` y como respaldo en `message.received` cuando el sobre trae `conversation`. Sigue siendo primer contacto: no sobrescribe un anuncio ya guardado.
+- **Diagnóstico:** si un chat nuevo llega sin anuncio, se registran solo los nombres de las llaves de `metadata` (sin valores) para ubicar el dato en la siguiente prueba.
+- **Pendiente:** confirmar con el primer lead de la próxima campaña de Casa Ceiba que `referral` se llene.
