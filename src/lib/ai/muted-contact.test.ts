@@ -104,6 +104,10 @@ describe('VSR review 2026-12-03: vendors and staff echoes', () => {
       '📦 ¡Ya estamos preparando los pedidos de hoy! 📲 ¡Haz tu pedido ahora y aparta el tuyo!',
       'Datos para confirmar tu compra : 👑 Dirección exacta',
       'Nos comparte sus datos para el envio 😀',
+      // VSR 2026-12-08: still answered after #436.
+      '¡¡Hola buen dia!!🌸✨️\nBienvenid@ a valentins P&M 🤗🎀    MOÑOS GIGANTES',
+      'Á continuación te presentamos los precios de envío 📦 \nCapital 25.00',
+      'Para continuar con tu pedido necesitamos que nos envíes los siguientes datos:',
     ]) expect(isVendorThread([u(t)]), t).toBe(true)
   })
   it('guests are not vendors', () => {
