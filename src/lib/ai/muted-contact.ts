@@ -54,12 +54,15 @@ export async function contactMutesAi(db: SupabaseClient, contactId: string | nul
  */
 const VENDOR_VOICE = [
   /bienvenid[@oa]s? a .{1,40}\b(shop|store|tienda|boutique)\b/i,
+  // "Bienvenid@" with the @ is a store auto-greeting tic (VSR 2026-12-08: moños shop).
+  /bienvenid@/i,
   /te saluda .{1,30}(asesor|un gusto asesorarte)|ser[eé] tu asesor[ae]? de ventas/i,
   /gracias por (tu )?inter[eé]s(arte)? en nuestros? (producto|servicio|marca)/i,
   /haz tu pedido|aparta el tuyo|preparando los pedidos/i,
   /visa ?cuotas/i,
   /datos para (confirmar|completar) tu (compra|pedido)/i,
   /nos comparte sus datos para el env[ií]o/i,
+  /precios? de env[ií]o|para continuar con tu pedido/i,
 ]
 
 export function isVendorThread(messages: { role: string; content: string }[]): boolean {
