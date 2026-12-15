@@ -274,7 +274,8 @@ describe('computeStayEstimateStatus', () => {
       // The deposit is only the close's job (VSR, 2026-12-14).
       expect(res.text).not.toContain('anticipo')
       expect(res.textEn).not.toContain('deposit')
-      expect(res.closingText).toContain('50% de anticipo (Q500) para quedar confirmada')
+      expect(res.closingText).toContain('Anticipo para confirmar (50%): Q500')
+      expect(res.closingText).toContain('Recuerde que toda reserva requiere un 50% de anticipo para quedar confirmada.')
       expect(res.closingTextEn).toContain('50% deposit')
       expect(res.text).toContain('no confirma una reserva')
       expect(res.reservationRequestId).toBe('rr-1')
@@ -295,7 +296,8 @@ describe('computeStayEstimateStatus', () => {
     )
     expect(res.status).toBe('priced')
     if (res.status === 'priced') {
-      expect(res.closingText).toContain('Es un estimado: el precio de la noche adicional del paquete')
+      expect(res.closingText).toContain('Paquete: ')
+      expect(res.closingText).toContain('El precio de la noche adicional del paquete')
       expect(res.text).toContain('noche adicional')
     }
   })
@@ -377,9 +379,18 @@ describe('several rooms (B43)', () => {
     if (res.status !== 'priced') return
     expect(res.total).toBe(1000) // 2 rooms × couple Wed 500
     expect(res.text).toContain('2 habitaciones × 2 personas')
-    // The after-close wording: no item/dates recap, one availability line.
-    expect(res.closingText).toMatch(/^El total estimado de su solicitud es de .*1.?000 por 1 noche \(2 habitaciones × 2 personas\)\. Recuerde que toda reserva requiere un 50% de anticipo \(Q500\) para quedar confirmada\. Central de Reservaciones le estará enviando el número de cuenta para confirmar su reservación\.$/)
-    expect(res.closingText).not.toContain('Master Suite Deluxe')
+    // The after-close summary: one line per fact (VSR, 2026-12-14).
+    expect(res.closingText).toBe([
+      '*Resumen de su solicitud*',
+      'Habitación: Master Suite Deluxe',
+      'Entrada: miércoles 09/09/2026',
+      'Salida: jueves 10/09/2026',
+      'Huéspedes: 2 habitaciones × 2 personas · 1 noche',
+      'Total estimado: Q1,000, sujeto a disponibilidad',
+      'Anticipo para confirmar (50%): Q500',
+      '',
+      'Recuerde que toda reserva requiere un 50% de anticipo para quedar confirmada. Central de Reservaciones le estará enviando el número de cuenta para confirmar su reservación.',
+    ].join('\n'))
     const summary = await loadHotelStayEstimate(
       makeDb({ reservation: { ...RESV, guests: 4, rooms: 2 }, rates: RATES, products: PRODUCTS }),
       'acct-1', 'cv-1', 'GTQ',
@@ -418,10 +429,12 @@ describe('partial estimate over capacity (owner, 2026-09-26)', () => {
     expect(res.status).toBe('priced')
     if (res.status !== 'priced') return
     expect(res.total).toBe(1160 + 175 + 1500 + 200)
-    expect(res.closingText).toContain('(4 adultos y 2 niños; los menores de 6 años no pagan)')
+    expect(res.closingText).toContain('Huéspedes: 4 adultos y 2 niños')
+    expect(res.closingText).toContain('Los menores de 6 años no pagan.')
+    expect(res.closingText).not.toContain('Anticipo para confirmar') // partial: amount not final
     expect(res.closingText).not.toMatch(/\([^)]*\(/) // never nested parentheses
     expect(res.closingText).not.toMatch(/\) \(/) // never two in a row
-    expect(res.closingText).toContain('Es un estimado: como son 6 personas, el equipo validará la disponibilidad y el precio final.')
+    expect(res.closingText).toContain('Como son 6 personas, el equipo validará la disponibilidad y el precio final.')
     expect(res.text).toContain('Como son 6 personas, el equipo validará la disponibilidad y el precio final.')
   })
 })
@@ -448,7 +461,7 @@ describe('partial estimate wording — one parenthesis (owner, 2026-09-26)', () 
   it('5 adults', async () => {
     const res = await run({ guests: 5, adults: 5, children_ages: [] })
     expect(res.status === 'priced' && res.closingText).toContain(
-      'por 2 noches (5 adultos; calculado con la tarifa publicada de 4 personas).',
+      '(calculado con la tarifa publicada de 4 personas), sujeto a disponibilidad',
     )
   })
 
@@ -456,7 +469,7 @@ describe('partial estimate wording — one parenthesis (owner, 2026-09-26)', () 
     const res = await run({ guests: 5, adults: 1, children_ages: [7, 9, 10, 12] })
     expect(res.status === 'priced' && res.total).toBe(600 + 700 + 800 + 800)
     expect(res.status === 'priced' && res.closingText).toContain(
-      '(1 adulto y 4 niños; calculado con la tarifa de pareja, la mínima de la habitación)',
+      '(calculado con la tarifa de pareja, la mínima de la habitación), sujeto a disponibilidad',
     )
     expect(res.status === 'priced' && res.text).toContain('(calculado con la tarifa de pareja, la mínima de la habitación)')
   })
