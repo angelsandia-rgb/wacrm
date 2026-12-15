@@ -270,11 +270,12 @@ describe('computeStayEstimateStatus', () => {
       expect(res.total).toBe(1000)
       expect(res.text).toContain('1,000')
       expect(res.text).toContain('Master Suite Deluxe')
-      for (const text of [res.text, res.closingText]) {
-        expect(text).not.toContain('anticipo')
-        expect(text).not.toContain('en breve')
-      }
-      for (const text of [res.textEn, res.closingTextEn]) expect(text).not.toContain('deposit')
+      for (const text of [res.text, res.closingText]) expect(text).not.toContain('en breve')
+      // The deposit is only the close's job (VSR, 2026-12-14).
+      expect(res.text).not.toContain('anticipo')
+      expect(res.textEn).not.toContain('deposit')
+      expect(res.closingText).toContain('50% de anticipo (Q500) para quedar confirmada')
+      expect(res.closingTextEn).toContain('50% deposit')
       expect(res.text).toContain('no confirma una reserva')
       expect(res.reservationRequestId).toBe('rr-1')
     }
@@ -377,7 +378,7 @@ describe('several rooms (B43)', () => {
     expect(res.total).toBe(1000) // 2 rooms × couple Wed 500
     expect(res.text).toContain('2 habitaciones × 2 personas')
     // The after-close wording: no item/dates recap, one availability line.
-    expect(res.closingText).toMatch(/^El total estimado de su solicitud es de .*1.?000 por 1 noche \(2 habitaciones × 2 personas\)\. Recepción debe verificar la disponibilidad; este estimado no confirma una reserva\.$/)
+    expect(res.closingText).toMatch(/^El total estimado de su solicitud es de .*1.?000 por 1 noche \(2 habitaciones × 2 personas\)\. Recuerde que toda reserva requiere un 50% de anticipo \(Q500\) para quedar confirmada\. Central de Reservaciones le estará enviando el número de cuenta para confirmar su reservación\.$/)
     expect(res.closingText).not.toContain('Master Suite Deluxe')
     const summary = await loadHotelStayEstimate(
       makeDb({ reservation: { ...RESV, guests: 4, rooms: 2 }, rates: RATES, products: PRODUCTS }),

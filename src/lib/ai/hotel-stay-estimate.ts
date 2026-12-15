@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { formatCurrency } from '@/lib/currency'
 import { DAY_LABEL_ES, OCCUPANCY_LABEL_ES, TIER_GUESTS, formatDateEs } from '@/lib/products/rates'
 import {
+  estimateDeposit,
   loadStayPricingInputs,
   priceStay,
   resolveStayProductId,
@@ -241,10 +242,18 @@ export type StayEstimateStatus =
     }
 
 /** Sent after a hotel close when there is no fresh total to share. */
-export const CLOSE_AVAILABILITY_LINE = 'Recepción debe verificar la disponibilidad; este estimado no confirma una reserva.'
-export const CLOSE_AVAILABILITY_AND_TOTAL_LINE = 'Recepción debe verificar la disponibilidad y el total; todavía no hay una reserva confirmada.'
-export const CLOSE_AVAILABILITY_LINE_EN = 'Reception must verify availability; this estimate does not confirm a booking.'
-export const CLOSE_AVAILABILITY_AND_TOTAL_LINE_EN = 'Reception must verify availability and the total; the booking is not confirmed yet.'
+export const CLOSE_AVAILABILITY_LINE = 'Central de Reservaciones debe verificar la disponibilidad; este estimado no confirma una reserva.'
+export const CLOSE_AVAILABILITY_AND_TOTAL_LINE = 'Central de Reservaciones debe verificar la disponibilidad y el total; todavía no hay una reserva confirmada.'
+export const CLOSE_AVAILABILITY_LINE_EN = 'Our Reservations Office must verify availability; this estimate does not confirm a booking.'
+export const CLOSE_AVAILABILITY_AND_TOTAL_LINE_EN = 'Our Reservations Office must verify availability and the total; the booking is not confirmed yet.'
+
+/** Last words of every hotel close (VSR management, 2026-12-14: guests
+ *  arrived believing they had booked without ever paying the deposit). */
+export function closeDepositLine(depositPercent: number, amount?: string, english = false): string {
+  return english
+    ? `Please remember every booking requires a ${depositPercent}% deposit${amount ? ` (${amount})` : ''} to be confirmed. Our Reservations Office will send you the bank account details to confirm your booking.`
+    : `Recuerde que toda reserva requiere un ${depositPercent}% de anticipo${amount ? ` (${amount})` : ''} para quedar confirmada. Central de Reservaciones le estará enviando el número de cuenta para confirmar su reservación.`
+}
 
 /** Whether a reply is written in English — the model answers in the
  *  guest's language, so the system's own lines follow it. */
@@ -274,8 +283,6 @@ export async function computeStayEstimateStatus(
    *  (test run 2026-09-24 — past dates were quoted and sent). */
   todayISO?: string,
 ): Promise<StayEstimateStatus> {
-  // Keep the positional API compatible; pending stays never request a deposit.
-  void depositPercent
   const rr = await loadPendingStay(db, accountId, conversationId)
   if (!rr || !rr.check_in || !rr.check_out) return { status: 'incomplete' }
   if (!rr.guests && !rr.adults) return { status: 'incomplete' }
@@ -335,14 +342,17 @@ export async function computeStayEstimateStatus(
     ...(quote.children && quote.children.free > 0 ? ['los menores de 6 años no pagan'] : []),
     ...partialBasisBits(quote),
   ]
+  // A partial quote's total isn't final, so its deposit amount isn't either.
+  const depositAmount = quote.partial.length > 0 ? undefined : formatCurrency(estimateDeposit(total, depositPercent), currency)
   const closingText =
     `El total estimado de su solicitud es de ${formatCurrency(total, currency)} por ${nightsPart}` +
     `${detailBits.length ? ` (${detailBits.join('; ')})` : ''}. ` +
     (quote.partial.length > 0
-      ? `Es un estimado: ${lowerFirst(partialTeamLine(quote))}${packageNightsNote ? ` ${packageNightsNote}` : ''} 😊`
+      ? `Es un estimado: ${lowerFirst(partialTeamLine(quote))}${packageNightsNote ? ` ${packageNightsNote}` : ''} `
       : packageNightsNote
-        ? `Es un estimado: ${lowerFirst(packageNightsNote)} ${CLOSE_AVAILABILITY_LINE}`
-        : CLOSE_AVAILABILITY_LINE)
+        ? `Es un estimado: ${lowerFirst(packageNightsNote)} `
+        : '') +
+    closeDepositLine(depositPercent, depositAmount)
 
   const estimateNoteEn = quote.partial.length > 0 || packageNightsNote ? ' This is an estimate; the team will confirm the final amount.' : ''
   const nightsEn = `${quote.nights.length} ${quote.nights.length === 1 ? 'night' : 'nights'}`
@@ -350,8 +360,8 @@ export async function computeStayEstimateStatus(
     `The estimated total would be ${formatCurrency(total, currency)} for ${nightsEn} at ${label}, ` +
     `${formatDateEs(rr.check_in)} to ${formatDateEs(rr.check_out)}. ${CLOSE_AVAILABILITY_LINE_EN}${estimateNoteEn}`
   const closingTextEn =
-    `The estimated total for your request is ${formatCurrency(total, currency)} for ${nightsEn}, ` +
-    `${estimateNoteEn} ${CLOSE_AVAILABILITY_LINE_EN}`
+    `The estimated total for your request is ${formatCurrency(total, currency)} for ${nightsEn}.` +
+    `${estimateNoteEn} ${closeDepositLine(depositPercent, depositAmount, true)}`
 
   return { status: 'priced', reservationRequestId: rr.id, text, closingText, textEn, closingTextEn, total }
 }

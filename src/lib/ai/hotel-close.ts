@@ -157,11 +157,15 @@ function isAddOnPriceSentence(sentence: string): boolean {
 
 /** Remove only unsupported price sentences; preserve questions and facts. */
 export function withoutConflictingStayPrices(text: string, total: number, deposit: number): string {
-  return text.split(/(?<=[!?])\s+|\n+|(?<=\.)(?=\s|$)\s*/)
-    .filter((sentence) => isAddOnPriceSentence(sentence)
-      || !mentionedAmounts(sentence).some((n) => n !== Math.round(total) && n !== Math.round(deposit)))
-    .join(' ').trim()
+  const sentences = text.split(/(?<=[!?])\s+|\n+|(?<=\.)(?=\s|$)\s*/)
+  const kept = sentences.filter((sentence) => isAddOnPriceSentence(sentence)
+    || !mentionedAmounts(sentence).some((n) => n !== Math.round(total) && n !== Math.round(deposit)))
+  // Dropping the priced options leaves "¿cuál prefiere?" pointing at
+  // nothing (VSR, 2026-12-14: "Si me indica cuál prefiere…" with no list).
+  return (kept.length < sentences.length ? kept.filter((s) => !OPTION_CHOICE_RE.test(s)) : kept).join(' ').trim()
 }
+
+const OPTION_CHOICE_RE = /\bcu[aá]l(?:es)?\s+(?:prefiere|le\s+(?:interesa|gusta)|elige)|\bwhich\s+(?:one|room|option)\b/i
 
 /**
  * Some amount in `text` that is neither the real total nor its deposit.

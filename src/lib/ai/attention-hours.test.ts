@@ -57,7 +57,7 @@ describe('concise availability notices',()=>{
   it('replaces stacked model and estimate notices with one full window',()=>{
     const text='Su estimado es Q700. El hotel le confirmar\u00e1 la habitaci\u00f3n disponible en horario h\u00e1bil, de 8:00 a. m. a 8:00 p. m. Recepci\u00f3n debe verificar la disponibilidad; este estimado no confirma una reserva.';
     const result=conciseAvailabilityNotice(text,true,false,{alreadyExplained:false,requireNotice:true});
-    expect(result).toContain('Q700');expect(result.match(/El hotel/g)).toHaveLength(1);expect(result.match(/8:00 a\. m\./g)).toHaveLength(1);expect(result).not.toContain('Recepci\u00f3n debe verificar');
+    expect(result).toContain('Q700');expect(result.match(/El hotel|Central de Reservaciones le/g)).toHaveLength(1);expect(result.match(/8:00 a\. m\./g)).toHaveLength(1);expect(result).not.toContain('Recepci\u00f3n debe verificar');
   })
   it('keeps only a short caveat after the window was already explained',()=>{
     const result=conciseAvailabilityNotice('Su estimado es Q700. '+availabilityConfirmationLine(true),true,false,{alreadyExplained:true,requireNotice:true});
