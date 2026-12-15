@@ -6273,5 +6273,6 @@ it('does not send a model price from an explicitly unapproved high-season table'
   await dispatchInboundToAiReply(ARGS)
   const text = h.engineSendText.mock.calls[0]?.[0]?.text
   expect(text).not.toContain('850')
-  expect(text).toContain('requiere confirmaci\u00f3n del hotel')
+  expect(text).toContain('La tarifa para esas fechas est\u00e1 por confirmarse.')
+  expect(text).not.toMatch(/temporada/i)
 })
