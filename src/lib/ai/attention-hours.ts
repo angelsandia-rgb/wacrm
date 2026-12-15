@@ -23,11 +23,11 @@ export function withAttentionHours(text: string, afterHours: boolean, force = fa
 /** The hotel owner has authorized these availability follow-up windows. */
 export function availabilityConfirmationLine(afterHours: boolean, english = false): string {
   if (english) return afterHours
-    ? 'The hotel will confirm which room is available during reception hours, from 8:00 am to 8:00 pm.'
-    : 'The hotel will confirm availability within a maximum of 2 hours.'
+    ? 'Our Reservations Office will confirm which room is available during business hours, from 8:00 am to 8:00 pm.'
+    : 'Our Reservations Office will confirm availability within a maximum of 2 hours.'
   return afterHours
-    ? 'El hotel le confirmar\u00e1 qu\u00e9 habitaci\u00f3n estar\u00eda disponible en horario h\u00e1bil, de 8:00 a. m. a 8:00 p. m.'
-    : 'El hotel le confirmar\u00e1 la disponibilidad en un m\u00e1ximo de 2 horas.'
+    ? 'Central de Reservaciones le confirmar\u00e1 qu\u00e9 habitaci\u00f3n estar\u00eda disponible en horario h\u00e1bil, de 8:00 a. m. a 8:00 p. m.'
+    : 'Central de Reservaciones le confirmar\u00e1 la disponibilidad en un m\u00e1ximo de 2 horas.'
 }
 
 /** Prompt note for hotel accounts, shared by the live bot and the Playground. */
@@ -52,7 +52,7 @@ function noticeParts(text: string): string[] {
 
 function isAvailabilityNotice(text: string): boolean {
   const s = text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
-  return /^(?:(?:el )?hotel|recepcion|un companero|nuestro equipo|the hotel|reception)\b/.test(s)
+  return /^(?:(?:el )?hotel|recepcion|central de reservaciones|un companero|nuestro equipo|the hotel|reception|our reservations office)\b/.test(s)
     && /confirmara|confirmaria|confirmar|verificar|verify|confirm/.test(s)
     && /disponib|availab/.test(s) && !/\b(?:total|tarifa|precio|price|rate)\b/.test(s)
     && !/\b(?:q|gtq|usd)\s*\d|\$\s*\d/i.test(s)

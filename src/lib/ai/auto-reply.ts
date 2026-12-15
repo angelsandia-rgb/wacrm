@@ -21,8 +21,7 @@ import { catalogQueryFromMessages, loadCatalogContext } from './catalog-context'
 import {
   CLOSE_AVAILABILITY_AND_TOTAL_LINE,
   CLOSE_AVAILABILITY_AND_TOTAL_LINE_EN,
-  CLOSE_AVAILABILITY_LINE,
-  CLOSE_AVAILABILITY_LINE_EN,
+  closeDepositLine,
   computeStayEstimateStatus,
   isEnglishText,
   loadHotelStayEstimate,
@@ -2259,7 +2258,7 @@ For airport transport, record the guest's request in nota on the relevant existi
           const kept = withoutUnverifiedStayTotals(outboundText)
           if (kept !== null) {
             const english = isEnglishText(outboundText)
-            const line = english ? 'Reception will confirm the exact total with the published rates.' : 'El total exacto se lo confirma recepción con las tarifas publicadas.'
+            const line = english ? 'Our Reservations Office will confirm the exact total with the published rates.' : 'El total exacto se lo confirma Central de Reservaciones con las tarifas publicadas.'
             outboundText = withAvailabilityConfirmationTiming([kept, line].filter(Boolean).join(' '), isAfterHours(new Date(), businessTimeZone), english)
           }
         }
@@ -2309,7 +2308,7 @@ For airport transport, record the guest's request in nota on the relevant existi
           && !messages.some(m => m.role === 'assistant' && m.content.includes(recommended.text))))) {
           recommendedRoomEstimateAdded = true
           if (conflicting) outboundText = withoutConflictingStayPrices(outboundText, recommended.total, estimateDeposit(recommended.total, hotelDepositPercent))
-          outboundText = [outboundText, recommended.text].join('\n\n')
+          outboundText = [outboundText, recommended.text].filter(Boolean).join('\n\n')
           if (!/[?\u00bf]/.test(outboundText)) recommendedRoomQuestion = recommended.question
         }
       } catch (err) {
@@ -4849,8 +4848,10 @@ async function sendStayEstimateFollowUpIfDue(args: {
 }): Promise<void> {
   const { db, accountId, configOwnerUserId, conversationId, currency, depositPercent, sinceISO, modelText, todayISO, closing, specialRate, afterHours = false } = args
   const english = isEnglishText(modelText ?? '')
-  const availabilityLine = english ? CLOSE_AVAILABILITY_LINE_EN : CLOSE_AVAILABILITY_LINE
   const availabilityAndTotalLine = english ? CLOSE_AVAILABILITY_AND_TOTAL_LINE_EN : CLOSE_AVAILABILITY_AND_TOTAL_LINE
+  // No fresh total: still remind the deposit (the published-rate one; the
+  // special-rate branch below never gets it).
+  const noTotalCloseLine = `${availabilityAndTotalLine} ${closeDepositLine(depositPercent, undefined, english)}`
 
   const sendLine = (contentText: string) => {
     const text = conciseAvailabilityNotice(contentText, afterHours, english, {
@@ -4893,12 +4894,12 @@ async function sendStayEstimateFollowUpIfDue(args: {
       accountId,
       throttleMinutes: 360,
     })
-    if (closing) await sendLine(availabilityAndTotalLine)
+    if (closing) await sendLine(noTotalCloseLine)
     return
   }
   if (result.status !== 'priced') {
     // incomplete / too_large_group / uneven_rooms — no total to share yet.
-    if (closing) await sendLine(availabilityAndTotalLine)
+    if (closing) await sendLine(noTotalCloseLine)
     return
   }
 
@@ -4915,11 +4916,10 @@ async function sendStayEstimateFollowUpIfDue(args: {
     .filter((row) => !sinceISO || row.created_at > sinceISO)
     .sort((a, b) => b.created_at.localeCompare(a.created_at))[0]
   const alreadySentThisTotal = (latestSend?.result as { total?: number } | null)?.total === result.total
-  if (alreadySentThisTotal) {
-    // The guest already has this exact total — don't repeat it.
-    if (closing) await sendLine(availabilityLine)
-    return
-  }
+  // The guest already has this exact total — don't repeat it, except in
+  // the close: total + deposit there always (VSR, 2026-12-14 — a guest
+  // whose total was quoted 8 minutes earlier closed with neither).
+  if (alreadySentThisTotal && !closing) return
 
   const baseText = english
     ? (closing ? result.closingTextEn : result.textEn)

@@ -4119,7 +4119,7 @@ describe('dispatchInboundToAiReply — proactive stay-estimate follow-up', () =>
     expect(h.engineSendText).toHaveBeenCalledWith(expect.objectContaining({text:'Incluye desayuno y parqueo.'}))
   })
 
-  it('never sends the SAME total twice in one conversation', async () => {
+  it('repeats the already-sent total with the deposit in the close', async () => {
     h.state.reservationRow = COMPLETE_ROW
     h.state.products = [{ id: 'p1', name: 'Master Suite Deluxe' }]
     h.state.productRates = COUPLE_RATES
@@ -4134,14 +4134,13 @@ describe('dispatchInboundToAiReply — proactive stay-estimate follow-up', () =>
       reservationProposals: habReservationProposal(),
     })
     await dispatchInboundToAiReply(ARGS)
-    // The request closed this turn, so only the availability line goes
-    // out — the total the guest already has is not repeated.
+    // The request closed this turn: the close always restates the total
+    // and the deposit (VSR, 2026-12-14), even though the guest saw Q500.
     expect(h.sendMessageToConversation).toHaveBeenCalledTimes(1)
-    expect(h.sendMessageToConversation).toHaveBeenCalledWith(
-      expect.anything(),
-      'acct-1',
-      expect.objectContaining({ contentText: expect.stringContaining('El hotel le confirmar\u00e1 la disponibilidad en un m\u00e1ximo de 2 horas.') }),
-    )
+    const close = h.sendMessageToConversation.mock.calls[0][2].contentText
+    expect(close).toContain('500')
+    expect(close).toContain('50% de anticipo (Q250)')
+    expect(close).toContain('Central de Reservaciones le estar\u00e1 enviando el n\u00famero de cuenta')
   })
 
   it('alerts an owner when the stay is complete but genuinely unpriceable (e.g. an ambiguous name) instead of staying silent', async () => {
@@ -5835,7 +5834,7 @@ describe('hotel price validation before send (Mery regression)', () => {
     expect(sent).not.toContain('1,800')
     expect(sent).toContain('1,500')
     expect(sent).toContain('nombre de qui\u00e9n')
-    expect(sent).toContain('El hotel le confirmar\u00e1 la disponibilidad')
+    expect(sent).toContain('Central de Reservaciones le confirmar\u00e1 la disponibilidad')
     expect(h.state.aiActionLogInserts).toContainEqual(expect.objectContaining({ action: 'send_stay_estimate', target_id: 'rr-mery', result: { total: 1500 } }))
     expect(h.sendMessageToConversation).not.toHaveBeenCalledWith(expect.anything(), 'acct-1', expect.objectContaining({ contentText: expect.stringContaining('1,500') }))
   })
