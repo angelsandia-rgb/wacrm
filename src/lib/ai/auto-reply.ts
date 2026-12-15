@@ -4926,13 +4926,24 @@ async function sendStayEstimateFollowUpIfDue(args: {
     : (closing ? result.closingText : result.text)
   const conflicting =
     Boolean(modelText) && hasConflictingAmount(modelText ?? '', result.total, estimateDeposit(result.total, depositPercent))
-  const contentText = conflicting
-    ? english
-      ? `An important correction to the amount I mentioned: ${baseText.charAt(0).toLowerCase()}${baseText.slice(1)}`
-      : `Una corrección importante sobre el monto que le mencioné: ${baseText.charAt(0).toLowerCase()}${baseText.slice(1)}`
-    : baseText
-
-  await sendLine(contentText)
+  if (closing) {
+    // The structured summary already carries "sujeto a disponibilidad" and
+    // the deposit line; the notice filter would re-flow its lines into one
+    // paragraph, so it goes out untouched.
+    const correction = english ? 'The correct amount is the one in this summary.' : 'El monto correcto es el de este resumen.'
+    await sendMessageToConversation(db, accountId, {
+      conversationId,
+      messageType: 'text',
+      contentText: conflicting ? `${correction}\n\n${baseText}` : baseText,
+      senderType: 'bot',
+    })
+  } else {
+    await sendLine(conflicting
+      ? english
+        ? `An important correction to the amount I mentioned: ${baseText.charAt(0).toLowerCase()}${baseText.slice(1)}`
+        : `Una corrección importante sobre el monto que le mencioné: ${baseText.charAt(0).toLowerCase()}${baseText.slice(1)}`
+      : baseText)
+  }
 
   await db.from('ai_action_log').insert({
     account_id: accountId,

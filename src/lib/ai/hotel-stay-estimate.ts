@@ -335,35 +335,49 @@ export async function computeStayEstimateStatus(
   }
 
   const nightsPart = `${quote.nights.length} ${nightsWord}`
-  // One parenthesis, clauses separated by "; " — never "(…) (…)" or
-  // "(… (…))" (owner, 2026-09-26).
-  const detailBits = [
-    ...(rooms > 1 || quote.children ? [headcountEs(quote)] : []),
-    ...(quote.children && quote.children.free > 0 ? ['los menores de 6 años no pagan'] : []),
-    ...partialBasisBits(quote),
-  ]
+  const money = (n: number) => formatCurrency(n, currency)
+  const basis = partialBasisBits(quote)
   // A partial quote's total isn't final, so its deposit amount isn't either.
-  const depositAmount = quote.partial.length > 0 ? undefined : formatCurrency(estimateDeposit(total, depositPercent), currency)
-  const closingText =
-    `El total estimado de su solicitud es de ${formatCurrency(total, currency)} por ${nightsPart}` +
-    `${detailBits.length ? ` (${detailBits.join('; ')})` : ''}. ` +
-    (quote.partial.length > 0
-      ? `Es un estimado: ${lowerFirst(partialTeamLine(quote))}${packageNightsNote ? ` ${packageNightsNote}` : ''} `
-      : packageNightsNote
-        ? `Es un estimado: ${lowerFirst(packageNightsNote)} `
-        : '') +
-    closeDepositLine(depositPercent, depositAmount)
+  const deposit = quote.partial.length > 0 ? null : estimateDeposit(total, depositPercent)
+  const isPackage = rr.category === 'paquetes'
+  // One line per fact, like the hotel's own booking slips (VSR management,
+  // 2026-12-14: "darle estructura al mensaje"). Sent as-is, never re-flowed.
+  const closingText = [
+    '*Resumen de su solicitud*',
+    `${isPackage ? 'Paquete' : 'Habitación'}: ${label}`,
+    `Entrada: ${weekdayEs(rr.check_in)} ${formatDateEs(rr.check_in)}`,
+    `Salida: ${weekdayEs(rr.check_out)} ${formatDateEs(rr.check_out)}`,
+    `Huéspedes: ${headcountEs(quote)} · ${nightsPart}`,
+    ...(quote.children && quote.children.free > 0 ? ['Los menores de 6 años no pagan.'] : []),
+    `Total estimado: ${money(total)}${basis.length ? ` (${basis.join('; ')})` : ''}, sujeto a disponibilidad`,
+    ...(deposit != null ? [`Anticipo para confirmar (${depositPercent}%): ${money(deposit)}`] : []),
+    '',
+    ...(quote.partial.length > 0 ? [partialTeamLine(quote)] : []),
+    ...(packageNightsNote ? [packageNightsNote] : []),
+    closeDepositLine(depositPercent),
+  ].join('\n')
 
   const estimateNoteEn = quote.partial.length > 0 || packageNightsNote ? ' This is an estimate; the team will confirm the final amount.' : ''
   const nightsEn = `${quote.nights.length} ${quote.nights.length === 1 ? 'night' : 'nights'}`
   const textEn =
     `The estimated total would be ${formatCurrency(total, currency)} for ${nightsEn} at ${label}, ` +
     `${formatDateEs(rr.check_in)} to ${formatDateEs(rr.check_out)}. ${CLOSE_AVAILABILITY_LINE_EN}${estimateNoteEn}`
-  const closingTextEn =
-    `The estimated total for your request is ${formatCurrency(total, currency)} for ${nightsEn}.` +
-    `${estimateNoteEn} ${closeDepositLine(depositPercent, depositAmount, true)}`
+  const closingTextEn = [
+    '*Summary of your request*',
+    `${isPackage ? 'Package' : 'Room'}: ${label}`,
+    `Check-in: ${formatDateEs(rr.check_in)}`,
+    `Check-out: ${formatDateEs(rr.check_out)}`,
+    `Nights: ${nightsEn}`,
+    `Estimated total: ${money(total)}, subject to availability`,
+    ...(deposit != null ? [`Deposit to confirm (${depositPercent}%): ${money(deposit)}`] : []),
+    '',
+    ...(estimateNoteEn ? [estimateNoteEn.trim()] : []),
+    closeDepositLine(depositPercent, undefined, true),
+  ].join('\n')
 
   return { status: 'priced', reservationRequestId: rr.id, text, closingText, textEn, closingTextEn, total }
 }
 
-const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1)
+const WEEKDAYS_ES = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado']
+/** "lunes" for a YYYY-MM-DD (read at noon UTC, so no zone shifts the day). */
+const weekdayEs = (iso: string) => WEEKDAYS_ES[new Date(`${iso}T12:00:00Z`).getUTCDay()] ?? ''

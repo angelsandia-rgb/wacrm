@@ -4139,7 +4139,8 @@ describe('dispatchInboundToAiReply — proactive stay-estimate follow-up', () =>
     expect(h.sendMessageToConversation).toHaveBeenCalledTimes(1)
     const close = h.sendMessageToConversation.mock.calls[0][2].contentText
     expect(close).toContain('500')
-    expect(close).toContain('50% de anticipo (Q250)')
+    expect(close).toContain('Anticipo para confirmar (50%): Q250')
+    expect(close).toContain('\nSalida: ') // one fact per line, not re-flowed
     expect(close).toContain('Central de Reservaciones le estar\u00e1 enviando el n\u00famero de cuenta')
   })
 
