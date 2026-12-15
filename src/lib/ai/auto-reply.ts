@@ -2243,8 +2243,9 @@ For airport transport, record the guest's request in nota on the relevant existi
         if (estimate.status === 'approval_pending') {
           const kept = withoutUnapprovedStayPrices(outboundText)
           const pending = isEnglishText(outboundText)
-            ? 'The hotel must confirm the rate for this high season.'
-            : 'La tarifa para esta temporada requiere confirmaci\u00f3n del hotel.'
+            // Never say "temporada alta" to the guest: it reads as expensive (VSR, 2026-12-14).
+            ? 'The rate for those dates is still to be confirmed.'
+            : 'La tarifa para esas fechas est\u00e1 por confirmarse.'
           outboundText = withAvailabilityConfirmationTiming([kept, pending].filter(Boolean).join(' '), isAfterHours(new Date(), businessTimeZone), isEnglishText(outboundText))
         }
         if (estimate.status === 'priced' && hasConflictingAmount(outboundText, estimate.total, estimateDeposit(estimate.total, hotelDepositPercent))) {
