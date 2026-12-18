@@ -7,6 +7,7 @@ import { hotelStayOperationReason } from './hotel-stay-operations'
 import { HOTEL_DIRECT_SERVICE_POLICY, hotelChangeRequest, hotelChangeConfirmationLine, explicitGuestCount, claimsExecutedHotelChange } from './hotel-service-policy'
 import { hotelEventTriage, EVENT_TRIAGE_QUESTION, eventFollowupLine } from './hotel-event-triage'
 import { roomBannerVariant } from './hotel-room-banner'
+import { sendReservationCard } from './reservation-card'
 import { withinAiAttentionHours, OutsideAiAttentionHours } from './auto-reply-schedule'
 import { repairHotelPartyFields } from './hotel-party'
 import { answersHotelIntakeQuestion, shouldDeferHotelStaffFollowup, hasUnconfirmedStayDuration, hotelReceptionReason, hotelCurrentRequest, isHotelReceptionPending, isAlreadyHandedOffRequest, HOTEL_RECEPTION_PENDING_PREFIX, HOTEL_FAMILY_LODGING_POLICY } from './hotel-assistance'
@@ -4932,12 +4933,19 @@ async function sendStayEstimateFollowUpIfDue(args: {
     // the deposit line; the notice filter would re-flow its lines into one
     // paragraph, so it goes out untouched.
     const correction = english ? 'The correct amount is the one in this summary.' : 'El monto correcto es el de este resumen.'
-    await sendMessageToConversation(db, accountId, {
-      conversationId,
-      messageType: 'text',
-      contentText: conflicting ? `${correction}\n\n${baseText}` : baseText,
-      senderType: 'bot',
-    })
+    // Spanish close with a final total → the account's booking-slip
+    // picture when it has one (VSR, 2026-12-15); else the text summary.
+    const sentCard = !english && result.card
+      ? await sendReservationCard(db, accountId, conversationId, result.card, conflicting ? correction : undefined)
+      : false
+    if (!sentCard) {
+      await sendMessageToConversation(db, accountId, {
+        conversationId,
+        messageType: 'text',
+        contentText: conflicting ? `${correction}\n\n${baseText}` : baseText,
+        senderType: 'bot',
+      })
+    }
   } else {
     await sendLine(conflicting
       ? english

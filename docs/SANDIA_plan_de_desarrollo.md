@@ -6208,3 +6208,9 @@ ahora dice «después de responderle». Validado: typecheck, eslint, build, 3 19
 - **Este PR:** la frase fija para tarifas pendientes de aprobación ya no menciona la temporada («La tarifa para esas fechas está por confirmarse.»). Origen: Ana reportó que «temporada alta» hace sentir caro el precio.
 - **Prompt de VSR (base de datos):** reglas 8 y 9 de «AJUSTES PRIORITARIOS 14/12/2026»: nunca decir «temporada alta» ni comparar tarifas (se sigue dando el precio directo) y nunca escribir «Sr./Sra.»; si no se sabe el tratamiento, no usar el apellido.
 - **Pendiente:** propuesta de resumen como imagen con la marca del hotel, guardada sin publicar hasta que Ana la apruebe.
+
+### 2026-12-17 — Claude Code (cierre de hotel como tarjeta «Solicitud de reservación»)
+
+- **Origen:** Villa San Ricardo aprobó por WhatsApp (15/12) la imagen de resumen propuesta el 14/12, con dos ajustes: «desayunos y cenas» en plural y agregar que el almuerzo se da con previa solicitud. La franja amarilla solo aplica si la estadía cae en lunes o martes.
+- **Código:** en el cierre de hotel con total final y en español, si la cuenta tiene `accounts.reservation_card` (migración 192, jsonb: `footer`, `check_in_note`, `check_out_note`, `note`, `note_weekdays`), se envía un PNG (`src/lib/pdf/reservation-card-image.tsx`, `next/og`) en lugar del texto: logo (`quote_logo_url` o `catalog_banner_url`), nombre del contacto, habitación/paquete, entrada y salida en fecha larga, huéspedes y noches, total, anticipo, estado «aún no está confirmada» y pie. Sin configurar, si falla el render o la subida, en inglés o con cotización parcial, sale el texto de #443. Sin «Sr./Sra.» (regla del prompt de VSR).
+- **Datos:** migración 192 y `reservation_card` de VSR se aplican a mano tras el merge (el auto-deploy no corre migraciones).
