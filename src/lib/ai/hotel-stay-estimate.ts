@@ -239,7 +239,23 @@ export type StayEstimateStatus =
       textEn: string
       closingTextEn: string
       total: number
+      /** Same close as a picture (`renderReservationCardImage`); absent
+       *  when the total isn't final (partial quote, package extra nights). */
+      card?: StayCard
     }
+
+export interface StayCard {
+  itemLabel: string
+  item: string
+  checkIn: string
+  checkOut: string
+  headcount: string
+  total: string
+  depositLabel: string
+  deposit: string
+  /** `DayOfWeek` of each night, for the account's weekday note. */
+  nightDays: string[]
+}
 
 /** Sent after a hotel close when there is no fresh total to share. */
 export const CLOSE_AVAILABILITY_LINE = 'Central de Reservaciones debe verificar la disponibilidad; este estimado no confirma una reserva.'
@@ -375,7 +391,30 @@ export async function computeStayEstimateStatus(
     closeDepositLine(depositPercent, undefined, true),
   ].join('\n')
 
-  return { status: 'priced', reservationRequestId: rr.id, text, closingText, textEn, closingTextEn, total }
+  const card: StayCard | undefined =
+    deposit != null && !packageNightsNote
+      ? {
+          itemLabel: isPackage ? 'Paquete' : 'Habitación',
+          item: label,
+          checkIn: longDateEs(rr.check_in),
+          checkOut: longDateEs(rr.check_out),
+          headcount: `${headcountEs(quote)}${freeChildNote(quote)} · ${nightsPart}`,
+          total: money(total),
+          depositLabel: `Anticipo para confirmar (${depositPercent}%)`,
+          deposit: money(deposit),
+          nightDays: quote.nights.map((n) => n.day_of_week),
+        }
+      : undefined
+
+  return { status: 'priced', reservationRequestId: rr.id, text, closingText, textEn, closingTextEn, total, card }
+}
+
+const MONTHS_ES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
+/** "Lunes 14 de diciembre de 2026" for a YYYY-MM-DD. */
+export function longDateEs(iso: string): string {
+  const [y, m, d] = iso.split('-').map(Number)
+  const day = weekdayEs(iso)
+  return `${day.charAt(0).toUpperCase()}${day.slice(1)} ${d} de ${MONTHS_ES[m - 1]} de ${y}`
 }
 
 const WEEKDAYS_ES = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado']
