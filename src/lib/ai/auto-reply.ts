@@ -3409,10 +3409,37 @@ async function handOffToHuman(args: {
   if (hotelReceptionPending || (!willAssign && !alreadyAssigned)) {
     await notifyHandoffTeam(db, accountId, conversationId, fullSummary)
   }
+  if (hotelReceptionPending) await sendReceptionPendingReply(db, accountId, conversationId)
   // Stores: a real handoff becomes a SAC case with owner and due time.
   // Transient faults auto-recover, so they open none. No-op elsewhere.
   if (!transient && !hotelReceptionPending) {
     await openServiceCase(db, { accountId, conversationId, summary: fullSummary, assigneeId: handoffAgentId })
+  }
+}
+
+/** VSR 2026-12-18: at night a reception case left the guest with no answer
+ *  at all. Sends the account's `ai_configs.reception_pending_reply` after
+ *  hours, at most once per 12 h per conversation. Best-effort. */
+async function sendReceptionPendingReply(db: SupabaseClient, accountId: string, conversationId: string): Promise<void> {
+  try {
+    const [{ data: cfg }, { data: account }] = await Promise.all([
+      db.from('ai_configs').select('reception_pending_reply').eq('account_id', accountId).maybeSingle(),
+      db.from('accounts').select('timezone').eq('id', accountId).maybeSingle(),
+    ])
+    const text = (cfg?.reception_pending_reply as string | null | undefined)?.trim()
+    if (!text || !isAfterHours(new Date(), account?.timezone?.trim() || 'America/Guatemala')) return
+    const { data: recent } = await db
+      .from('messages')
+      .select('id')
+      .eq('conversation_id', conversationId)
+      .eq('content_text', text)
+      .gt('created_at', new Date(Date.now() - 12 * 3600_000).toISOString())
+      .limit(1)
+      .maybeSingle()
+    if (recent) return
+    await sendMessageToConversation(db, accountId, { conversationId, messageType: 'text', contentText: text, senderType: 'bot' })
+  } catch (err) {
+    console.error('[ai auto-reply] reception pending reply failed:', describeError(err))
   }
 }
 
