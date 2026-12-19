@@ -104,6 +104,16 @@ describe('VSR review 2026-12-03: vendors and staff echoes', () => {
       '📦 ¡Ya estamos preparando los pedidos de hoy! 📲 ¡Haz tu pedido ahora y aparta el tuyo!',
       'Datos para confirmar tu compra : 👑 Dirección exacta',
       'Nos comparte sus datos para el envio 😀',
+      // VSR 2026-12-08: still answered after #436.
+      '¡¡Hola buen dia!!🌸✨️\nBienvenid@ a valentins P&M 🤗🎀    MOÑOS GIGANTES',
+      'Á continuación te presentamos los precios de envío 📦 \nCapital 25.00',
+      'Para continuar con tu pedido necesitamos que nos envíes los siguientes datos:',
+      // VSR 2026-12-18: skirt seller; the AI answered as the buyer.
+      'Buenas tardes\nQue producto te interesa para poder apoyarte en',
+      'Precio de Q275.00 y 2XQ475.00\nEnvío totalmente gratis',
+      'Que talls buscas',
+      'Para adquirir podrías enviarme tus datos\nNombre\nDirección exacta\nTeléfono',
+      'Su pedido fue ingresado exitosamente\nSe le llamara para corroborar datos',
     ]) expect(isVendorThread([u(t)]), t).toBe(true)
   })
   it('guests are not vendors', () => {
@@ -113,6 +123,9 @@ describe('VSR review 2026-12-03: vendors and staff echoes', () => {
       'Me puede apartar porfa',
       '¿Puedo pagar con Visa en cuotas?',
       'Quisiera hacer un pedido al restaurante',
+      '¿Tiene envío gratis?',
+      '¿Mi pedido ya fue ingresado?',
+      'Busco talla M',
     ]) expect(isVendorThread([u(t)]), t).toBe(false)
     // Only the customer's side counts.
     expect(isVendorThread([{ role: 'assistant', content: 'Haz tu pedido aquí' }])).toBe(false)
