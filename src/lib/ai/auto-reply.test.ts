@@ -71,6 +71,8 @@ const h = vi.hoisted(() => ({
     contact: { lead_temperature: null as string | null, name: 'Juan Pérez', phone: '50255551234', email: null as string | null },
     account: { default_currency: 'USD' } as { default_currency: string; name?: string; timezone?: string; catalog_delivery_mode?: string; industry_vertical?: string; restaurant_menu_url?: string | null; deposit_percent?: number },
     accountError: null as { code: string; message: string } | null,
+    /** `ai_configs.reception_pending_reply` (migration 193). */
+    receptionPendingReply: null as string | null,
     dealInserts: [] as Record<string, unknown>[],
     createdDeal: { id: 'new-deal-1', pipeline_id: 'pipe-1', stage_id: 'stage-a' } as Record<string, unknown>,
     contactUpdates: [] as Record<string, unknown>[],
@@ -305,7 +307,7 @@ vi.mock('./admin-client', () => ({
   supabaseAdmin: () => ({
     from: (table: string) => {
       if (table === 'ai_configs') {
-        const chain = { select: () => chain, eq: () => chain, maybeSingle: async () => ({ data: { handoff_agent_id: null }, error: null }) }
+        const chain = { select: () => chain, eq: () => chain, maybeSingle: async () => ({ data: { handoff_agent_id: null, reception_pending_reply: h.state.receptionPendingReply }, error: null }) }
         return chain
       }
       if (table === 'shopify_config') {
@@ -5723,6 +5725,36 @@ describe('hotel automatic reception topic recovery', () => {
     const actionable = !['Sí', 'Muchas gracias'].includes(content)
     expect(h.state.messageInserts).toHaveLength(actionable ? 1 : 0)
     expect(h.state.notificationInserts).toHaveLength(actionable ? 2 : 0)
+  })
+  describe('night acknowledgement (VSR 2026-12-18: guest asked to cancel at 9 pm and got no answer)', () => {
+    const ack = 'Gracias por su mensaje. Nuestro horario de atención es de 8:00 a. m. a 8:00 p. m.'
+    afterEach(() => { vi.useRealTimers(); h.state.receptionPendingReply = null })
+    it.each([
+      ['sends it after hours', '2026-10-15T03:24:00Z', ack, true],
+      ['stays silent in business hours', '2026-10-14T19:00:00Z', ack, false],
+      ['stays silent when not configured', '2026-10-15T03:24:00Z', null, false],
+    ])('%s', async (_name, now, configured, sent) => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(new Date(now))
+      h.state.account = { default_currency: 'GTQ', industry_vertical: 'hotel', timezone: 'America/Guatemala' }
+      h.state.receptionPendingReply = configured
+      h.buildConversationContext.mockResolvedValue([old, fresh('¿Ya cancelaron mi reserva?')])
+      await dispatchInboundToAiReply(ARGS)
+      expect(h.generateReply).not.toHaveBeenCalled()
+      expect(h.state.messageInserts).toHaveLength(1)
+      if (sent) expect(h.sendMessageToConversation).toHaveBeenCalledWith(expect.anything(), expect.anything(), expect.objectContaining({ contentText: ack, senderType: 'bot' }))
+      else expect(h.sendMessageToConversation).not.toHaveBeenCalled()
+    })
+    it('does not repeat it the same night', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(new Date('2026-10-15T03:24:00Z'))
+      h.state.account = { default_currency: 'GTQ', industry_vertical: 'hotel', timezone: 'America/Guatemala' }
+      h.state.receptionPendingReply = ack
+      h.state.humanMsgAfterHandoff = { id: 'earlier-ack' }
+      h.buildConversationContext.mockResolvedValue([old, fresh('¿Ya cancelaron mi reserva?')])
+      await dispatchInboundToAiReply(ARGS)
+      expect(h.sendMessageToConversation).not.toHaveBeenCalled()
+    })
   })
   it('does not release an informational question during the three-hour staff window', async () => {
     h.teammateRepliedRecently.mockResolvedValue(true)
