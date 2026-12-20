@@ -60,6 +60,16 @@ const VENDOR_VOICE = [
   /visa ?cuotas/i,
   /datos para (confirmar|completar) tu (compra|pedido)/i,
   /nos comparte sus datos para el env[ií]o/i,
+  // "Bienvenid@" with the @ is a store auto-greeting tic (VSR 2026-12-08: moños shop).
+  /bienvenid@/i,
+  /precios? de env[ií]o|para continuar con tu pedido/i,
+  // VSR 2026-12-18: a clothes seller a teammate wrote to; the AI answered
+  // as the buyer ("Busco talla M") and gave the hotel's address.
+  /qu[eé] producto te interesa/i,
+  /env[ií]o (totalmente|completamente) gratis/i,
+  /qu[eé] tall\w* (buscas|necesitas|usas|ocupas)/i,
+  /para adquirir\w*.{0,40}\b(tus|sus) datos/i,
+  /\b(tu|su) pedido (fue|ha sido) (ingresado|registrado|recibido)/i,
 ]
 
 export function isVendorThread(messages: { role: string; content: string }[]): boolean {
