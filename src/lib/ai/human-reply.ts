@@ -246,9 +246,11 @@ export async function teammateRepliedRecently(
   resetAtISO: string | null,
   now: Date = new Date(),
   lookbackMs: number = TEAMMATE_QUIET_MS,
+  /** Replies before this don't count (e.g. `afterHoursStart`). */
+  notBeforeISO: string | null = null,
 ): Promise<boolean> {
   const windowStart = new Date(now.getTime() - lookbackMs).toISOString()
-  const since = [windowStart, resetAtISO, await lastResumedAt(db, conversationId)]
+  const since = [windowStart, resetAtISO, notBeforeISO, await lastResumedAt(db, conversationId)]
     .filter((s): s is string => !!s)
     .sort()
     .pop() as string

@@ -23,6 +23,7 @@ import { loadAutoReplySchedule, withinAiAttentionHours } from './auto-reply-sche
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { dispatchInboundToAiReply } from './auto-reply'
 import { loadTrailingOutbound, teammateRepliedRecently, TEAMMATE_QUIET_MS } from './human-reply'
+import { afterHoursStart } from './attention-hours'
 import { contactMutesAi } from './muted-contact'
 import { HOTEL_RECEPTION_PENDING_PREFIX } from './hotel-assistance'
 import { HOTEL_DAYTIME_BACKLOG_MS, isHotelDaytimeBacklog, isOnlyAcknowledgement } from './hotel-opening-backlog'
@@ -147,7 +148,7 @@ export async function recoverUnansweredInbound(
 
     const { data: account, error: accountError } = await db
       .from('accounts')
-      .select('owner_user_id, industry_vertical')
+      .select('owner_user_id, industry_vertical, timezone')
       .eq('id', conv.account_id)
       .maybeSingle()
     if (accountError) continue
@@ -163,7 +164,8 @@ export async function recoverUnansweredInbound(
       try {
         // Do not spend the recovery attempts while staff still own the thread.
         // Dispatch repeats this check to handle a human reply arriving mid-sweep.
-        if (!daytimeBacklog && await teammateRepliedRecently(db, conv.account_id, conv.id, null, new Date(now))) continue
+        const nightStart = afterHoursStart(new Date(now), (account as { timezone?: string | null } | null)?.timezone?.trim() || 'America/Guatemala')
+        if (!daytimeBacklog && await teammateRepliedRecently(db, conv.account_id, conv.id, null, new Date(now), undefined, nightStart)) continue
         // Only extend the age limit for a message delayed by the staff window.
         // Ordinary stale inquiries retain the existing one-hour cutoff.
         staffWindowElapsed = await teammateRepliedRecently(
