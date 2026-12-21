@@ -259,6 +259,19 @@ function tidyAfterUrlEdit(text: string): string {
     .trim()
 }
 
+/** The model sometimes writes a list inline ("… • 1 persona: Q400 • 2
+ *  personas: Q800 …"), which WhatsApp shows as one wall of text. With two
+ *  or more inline bullets, put each on its own line and the list in its
+ *  own paragraph. Text already laid out on lines is left untouched. */
+export function breakInlineBullets(text: string): string {
+  if ((text.match(/[^\n•][ \t]*•/g) ?? []).length < 2) return text
+  return text
+    .replace(/[ \t]*•[ \t]*/g, '\n• ')
+    .replace(/\n{2,}• /g, '\n• ')
+    .replace(/([^\n])\n• /, '$1\n\n• ')
+    .replace(/^\n+/, '')
+}
+
 export function stripCatalogUrls(text: string): string {
   return tidyAfterUrlEdit(text.replace(CATALOG_URL_RE, ''))
 }
@@ -1699,7 +1712,7 @@ For airport transport, record the guest's request in nota on the relevant existi
         .maybeSingle()
       if (qr?.content_text) quickReplyText = { id: qr.id as string, text: qr.content_text as string }
     }
-    let outboundText = quickReplyText?.text ?? text
+    let outboundText = quickReplyText?.text ?? breakInlineBullets(text)
 
     // Deal with any catalog URL the model pasted into its prose — almost
     // always copied from earlier in the thread, and DEAD once the
