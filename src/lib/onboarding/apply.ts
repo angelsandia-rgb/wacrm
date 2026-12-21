@@ -20,7 +20,7 @@ export interface OnboardingOutput {
   promptBlock: string
   windowStartHour: number | null
   windowEndHour: number | null
-  catalogDeliveryMode: 'digital' | 'pdf' | 'photos' | null
+  catalogDeliveryMode: 'digital' | 'pdf' | 'photos' | 'off' | null
   missing: string[]
   manual: ManualStep[]
 }
@@ -30,7 +30,7 @@ function hour(answer: string | undefined): number | null {
   return Number.isFinite(n) && n >= 0 && n <= 24 ? n : null
 }
 
-const DELIVERY: Record<string, 'digital' | 'pdf' | 'photos'> = { 'Enlace web': 'digital', PDF: 'pdf', Fotos: 'photos' }
+const DELIVERY: Record<string, 'digital' | 'pdf' | 'photos' | 'off'> = { 'Enlace web': 'digital', PDF: 'pdf', Fotos: 'photos' }
 
 /** Pure: answers → what to write and what's left for a human. */
 export function buildOnboardingOutput(vertical: FormVertical, answers: Record<string, string>): OnboardingOutput {

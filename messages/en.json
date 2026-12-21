@@ -1062,6 +1062,7 @@
       "title": "Catalog delivery",
       "description": "Choose how customers receive your catalog — adapt to whatever already worked for you before Chat Sandía, instead of forcing everyone onto the digital page.",
       "modeLabel": "Delivery method",
+      "modeOff": "Don’t send a catalog",
       "modeDigital": "Digital page",
       "modePdf": "PDF",
       "modePhotos": "Photos",

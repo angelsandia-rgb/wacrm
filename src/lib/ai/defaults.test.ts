@@ -191,6 +191,12 @@ describe('buildSystemPrompt — hotel category: ask-which-item, not a repeated d
     expect(p).toContain(SEND_CATALOG_SENTINEL)
   })
 
+  it('never teaches the catalog marker when the catalog is off (VSR 2026-12-20)', () => {
+    const p = buildSystemPrompt({ userPrompt: null, mode: 'auto_reply', catalog: ['- Suite Clásica (Q300)'], catalogDeliveryMode: 'off' })
+    expect(p).not.toContain(SEND_CATALOG_SENTINEL)
+    expect(p).toContain('does not share a catalog')
+  })
+
   it('is silent about this behavior when no category has a banner', () => {
     const p = buildSystemPrompt({
       userPrompt: null,

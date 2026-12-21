@@ -400,7 +400,7 @@ export function buildSystemPrompt(args: {
    *  turns on CREATE_QUOTE_SENTINEL_PREFIX: the one place in the app
    *  today where the bot can build a quote from a chat request instead
    *  of the digital cart. */
-  catalogDeliveryMode?: 'digital' | 'pdf' | 'photos'
+  catalogDeliveryMode?: 'digital' | 'pdf' | 'photos' | 'off'
   /** The account sends quotes as a picture (`quote_delivery_mode =
    *  'image'`): skip the "PDF or text?" question, the system picks. */
   quotesAsImage?: boolean
@@ -645,6 +645,8 @@ export function buildSystemPrompt(args: {
       )
     }
 
+    // With the catalog off, other instructions must not name its marker either.
+    const catalogMarkerRef = catalogDeliveryMode === 'off' ? 'a catalog link, which this business does not send' : SEND_CATALOG_SENTINEL
     if (catalog && catalog.length > 0) {
       const catalogDescription =
         catalogDeliveryMode === 'pdf'
@@ -652,11 +654,15 @@ export function buildSystemPrompt(args: {
           : catalogDeliveryMode === 'photos'
             ? "this sends them the business's own catalog photos"
             : 'this sends them a link to the live catalog page, where they can browse every product and request a quote themselves'
+      if (catalogDeliveryMode === 'off') {
+        parts.push('This business does not share a catalog or price-list link: never offer or promise to send one. Answer prices briefly from the catalog data below.')
+      } else {
+        parts.push(
+          `Only when the customer explicitly asks for the catalog or the full price list ("mándeme el catálogo", "¿tiene lista de precios?"), or says yes to your own offer to share it, append ${SEND_CATALOG_SENTINEL} at the very end of your reply. Never send the catalog on your own initiative: a question about a price, a rate, availability or what you offer ("¿cuánto cuesta por noche?", "¿qué tienen?") is NOT a catalog request — answer it briefly from the catalog data below and ask one or two short questions to understand what they need (dates, how many people, what they're looking for), so you can recommend the right option. When you do use the marker, put it at the very end (after your customer-facing message, and after any other marker above if more than one applies) — ${catalogDescription}, so you don't need to list every product yourself, just answer naturally and add the marker. Do NOT write the catalog link, URL, or web address yourself — not even one you see earlier in this conversation — the system sends the correct link as its own separate message the instant you use this marker; your job is only the natural reply plus the marker. Once you have already sent the full catalog earlier in THIS SAME conversation, do NOT send it again — answer from the catalog data you already have below instead, even if the customer asks to see it again or says they already saw it; do not ask them what they'd like to see when the catalog data already lets you answer directly. Never mention this marker to the customer.`,
+        )
+      }
       parts.push(
-        `Only when the customer explicitly asks for the catalog or the full price list ("mándeme el catálogo", "¿tiene lista de precios?"), or says yes to your own offer to share it, append ${SEND_CATALOG_SENTINEL} at the very end of your reply. Never send the catalog on your own initiative: a question about a price, a rate, availability or what you offer ("¿cuánto cuesta por noche?", "¿qué tienen?") is NOT a catalog request — answer it briefly from the catalog data below and ask one or two short questions to understand what they need (dates, how many people, what they're looking for), so you can recommend the right option. When you do use the marker, put it at the very end (after your customer-facing message, and after any other marker above if more than one applies) — ${catalogDescription}, so you don't need to list every product yourself, just answer naturally and add the marker. Do NOT write the catalog link, URL, or web address yourself — not even one you see earlier in this conversation — the system sends the correct link as its own separate message the instant you use this marker; your job is only the natural reply plus the marker. Once you have already sent the full catalog earlier in THIS SAME conversation, do NOT send it again — answer from the catalog data you already have below instead, even if the customer asks to see it again or says they already saw it; do not ask them what they'd like to see when the catalog data already lets you answer directly. Never mention this marker to the customer.`,
-      )
-      parts.push(
-        `If the customer asks to SEE one SPECIFIC product from the catalog below — a photo, what it looks like, "muéstrame la Suite Premium", "¿tienes foto del paquete romántico?", "envíame una imagen de X" — append ${SEND_PRODUCT_PHOTO_SENTINEL_PREFIX}<exact product name from the catalog below>${SEND_PRODUCT_PHOTO_SENTINEL_SUFFIX} at the very end of your reply (after your customer-facing message, and after any other marker above if more than one applies). This sends that ONE product's own photo as a separate message the instant you use this marker — you never attach, describe, or link an image yourself, just answer naturally and add the marker. Use the EXACT product name as it appears in the catalog list below — never a product outside that list, never one you invent, and never this marker for a request about the catalog/price list in general (that's ${SEND_CATALOG_SENTINEL} above, not this one). If the product turns out to have no photo on file, nothing extra gets sent — that's fine, your text reply already answered them. Never mention this marker to the customer.` +
+        `If the customer asks to SEE one SPECIFIC product from the catalog below — a photo, what it looks like, "muéstrame la Suite Premium", "¿tienes foto del paquete romántico?", "envíame una imagen de X" — append ${SEND_PRODUCT_PHOTO_SENTINEL_PREFIX}<exact product name from the catalog below>${SEND_PRODUCT_PHOTO_SENTINEL_SUFFIX} at the very end of your reply (after your customer-facing message, and after any other marker above if more than one applies). This sends that ONE product's own photo as a separate message the instant you use this marker — you never attach, describe, or link an image yourself, just answer naturally and add the marker. Use the EXACT product name as it appears in the catalog list below — never a product outside that list, never one you invent, and never this marker for a request about the catalog/price list in general (that's ${catalogMarkerRef} above, not this one). If the product turns out to have no photo on file, nothing extra gets sent — that's fine, your text reply already answered them. Never mention this marker to the customer.` +
           (hotelReservations
             ? ''
             : ` Also use it WITHOUT being asked whenever you present or offer a specific product to the customer for the first time in this conversation (its price, what it does, or asking whether to reserve it): a photo sells better than text. If one reply offers two products, append one marker for each (at most two). Do not send photos for a plain list of many products, and never re-send a photo already sent in this conversation.`),
@@ -719,7 +725,7 @@ export function buildSystemPrompt(args: {
 
     if (restaurantMenu) {
       parts.push(
-        `If the customer asks for the restaurant's food menu — "el menú del restaurante", "la carta", "the menu", "what food do you serve" and the like — append ${SEND_RESTAURANT_MENU_SENTINEL} at the very end of your reply (after your customer-facing message, and after any other marker above if more than one applies). This sends them the restaurant's own menu PDF, so you don't need to list dishes or prices yourself — just answer naturally and add the marker. This is ONLY for the restaurant's food/drink menu, not the rooms/spa/activities catalog (that's ${SEND_CATALOG_SENTINEL}). Never mention this marker to the customer.`,
+        `If the customer asks for the restaurant's food menu — "el menú del restaurante", "la carta", "the menu", "what food do you serve" and the like — append ${SEND_RESTAURANT_MENU_SENTINEL} at the very end of your reply (after your customer-facing message, and after any other marker above if more than one applies). This sends them the restaurant's own menu PDF, so you don't need to list dishes or prices yourself — just answer naturally and add the marker. This is ONLY for the restaurant's food/drink menu, not the rooms/spa/activities catalog (that's ${catalogMarkerRef}). Never mention this marker to the customer.`,
       )
     }
 
@@ -742,7 +748,7 @@ export function buildSystemPrompt(args: {
         `Once the guest's intent is clear — either they named a category on their own, or you already asked and they picked one — never show the full list of categories again for the rest of the conversation, even if they later ask something else or seem unsure; help with whatever they're asking about directly instead of falling back to "¿qué le gustaría conocer?".`,
       )
       parts.push(
-        `When the guest asks generally about one of these categories, first ask for the missing practical details before showing room banners. Do not assume a room banner has been sent when dates or guest count are missing. Keep the text brief and move directly to the missing practical details: for lodging, arrival, checkout and guest count; for spa or activities, the service/date and headcount. Do not list every item or ask which they want to "conocer más de cerca". When their needs already identify a suitable option, recommend one with one relevant benefit. If they explicitly ask for a comparison, compare the requested options. Use the specific-item guidance once they name one. Reserve ${SEND_CATALOG_SENTINEL} for an explicit request to browse the full catalog.`,
+        `When the guest asks generally about one of these categories, first ask for the missing practical details before showing room banners. Do not assume a room banner has been sent when dates or guest count are missing. Keep the text brief and move directly to the missing practical details: for lodging, arrival, checkout and guest count; for spa or activities, the service/date and headcount. Do not list every item or ask which they want to "conocer más de cerca". When their needs already identify a suitable option, recommend one with one relevant benefit. If they explicitly ask for a comparison, compare the requested options. Use the specific-item guidance once they name one. Reserve ${catalogMarkerRef} for an explicit request to browse the full catalog.`,
       )
     }
 

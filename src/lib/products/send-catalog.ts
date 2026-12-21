@@ -64,7 +64,7 @@ export async function shopifyStoreUrl(db: SupabaseClient, accountId: string): Pr
 }
 
 interface CatalogDeliveryRow {
-  catalog_delivery_mode: 'digital' | 'pdf' | 'photos'
+  catalog_delivery_mode: 'digital' | 'pdf' | 'photos' | 'off'
   catalog_pdf_url: string | null
   catalog_photo_urls: string[] | null
   catalog_slug: string | null
@@ -105,6 +105,9 @@ export async function sendCatalogToConversation(
     .maybeSingle<CatalogDeliveryRow>()
   if (accountError) throw new SendCatalogError(accountError.message, 500)
   const mode = account?.catalog_delivery_mode ?? 'digital'
+
+  // VSR 2026-12-20: the owner never approved sharing the catalog page.
+  if (mode === 'off') throw new SendCatalogError('Catalog sending is turned off for this account.', 409)
 
   if (mode === 'pdf') {
     const pdfUrl = account?.catalog_pdf_url

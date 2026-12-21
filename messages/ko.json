@@ -1062,6 +1062,7 @@
       "title": "카탈로그 전달 방식",
       "description": "고객에게 카탈로그를 전달하는 방식을 선택하세요 — 모두를 디지털 페이지로 강제하는 대신, Chat Sandía를 쓰기 전부터 이미 쓰던 방식에 맞추세요.",
       "modeLabel": "전달 방식",
+      "modeOff": "카탈로그 보내지 않음",
       "modeDigital": "디지털 페이지",
       "modePdf": "PDF",
       "modePhotos": "사진",

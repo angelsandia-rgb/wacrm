@@ -17,7 +17,7 @@ const h = vi.mocked({ sendMessageToConversation })
 const sentMessage = { messageId: 'msg-1', whatsappMessageId: 'wamid-1' }
 
 interface AccountRow {
-  catalog_delivery_mode: 'digital' | 'pdf' | 'photos'
+  catalog_delivery_mode: 'digital' | 'pdf' | 'photos' | 'off'
   catalog_pdf_url: string | null
   catalog_photo_urls: string[]
   catalog_slug: string | null
@@ -175,6 +175,14 @@ describe('sendCatalogToConversation — pdf mode', () => {
     await expect(sendCatalogToConversation(db, 'acct-1', 'conv-1')).rejects.toMatchObject({
       message: expect.stringContaining('none has been uploaded'),
     })
+    expect(h.sendMessageToConversation).not.toHaveBeenCalled()
+  })
+})
+
+describe('sendCatalogToConversation — off (VSR 2026-12-20)', () => {
+  it('sends nothing when the owner turned the catalog off', async () => {
+    const db = makeDb({ account: { catalog_delivery_mode: 'off', catalog_slug: 'villa-san-ricardo' } })
+    await expect(sendCatalogToConversation(db, 'acct-1', 'conv-1')).rejects.toMatchObject({ status: 409 })
     expect(h.sendMessageToConversation).not.toHaveBeenCalled()
   })
 })
