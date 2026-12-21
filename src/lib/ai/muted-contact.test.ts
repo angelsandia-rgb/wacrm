@@ -119,6 +119,10 @@ describe('VSR review 2026-12-03: vendors and staff echoes', () => {
       'Que talls buscas',
       'Para adquirir podrías enviarme tus datos\nNombre\nDirección exacta\nTeléfono',
       'Su pedido fue ingresado exitosamente\nSe le llamara para corroborar datos',
+      // VSR 2026-12-20: auto-replies the AI answered.
+      '¡Hola! 👋  \nGracias por comunicarte con nosotros. En este momento no nos encontramos disponibles, pero responderemos tu mensaje lo antes posible',
+      'Puedes indicarme el producto que necesitas información y en breve responderemos tu mensaje 💬',
+      '¡Hola! Gracias por escribir a Gente Creativa | Sistema Comercial 4X. Te atiende Gerardo.\nCuéntame rápido: ¿a qué se dedica tu negocio y en qué zona están ubicados?',
     ]) expect(isVendorThread([u(t)]), t).toBe(true)
   })
   it('guests are not vendors', () => {
@@ -131,6 +135,10 @@ describe('VSR review 2026-12-03: vendors and staff echoes', () => {
       '¿Tiene envío gratis?',
       '¿Mi pedido ya fue ingresado?',
       'Busco talla M',
+      'Gracias por atenderme, ¿me indica el precio?',
+      '¿Quién me atiende? Necesito una habitación',
+      'Me atendió muy bien la señorita',
+      '¿A qué hora responden mensajes?',
     ]) expect(isVendorThread([u(t)]), t).toBe(false)
     // Only the customer's side counts.
     expect(isVendorThread([{ role: 'assistant', content: 'Haz tu pedido aquí' }])).toBe(false)

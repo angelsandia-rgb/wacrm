@@ -70,6 +70,13 @@ const VENDOR_VOICE = [
   /qu[eé] tall\w* (buscas|necesitas|usas|ocupas)/i,
   /para adquirir\w*.{0,40}\b(tus|sus) datos/i,
   /\b(tu|su) pedido (fue|ha sido) (ingresado|registrado|recibido)/i,
+  // VSR 2026-12-20: business auto-replies. The AI answered Ara Importaciones'
+  // as a buyer, and sent Gente Creativa (an ad agency) a "Paquetes" banner.
+  /responderemos tu mensaje/i,
+  /indicarme (el|qu[eé]) producto/i,
+  /gracias por escribir\w* a\b|gracias por comunicarte con nosotros/i,
+  /a qu[eé] se dedica (tu|su) negocio/i,
+  /\bte atiende [A-ZÁÉÍÓÚ][a-záéíóúñ]+/,
 ]
 
 export function isVendorThread(messages: { role: string; content: string }[]): boolean {

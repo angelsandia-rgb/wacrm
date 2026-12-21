@@ -6249,3 +6249,8 @@ ahora dice «después de responderle». Validado: typecheck, eslint, build, 3 19
 - **`ai_liveness`:** marcaba a VSR como "IA caída" de día, aunque su IA solo atiende de 8 p.m. a 8 a.m. (`ai_attention_hours_20_8`). Ahora omite las cuentas fuera de su horario de atención (y la primera hora después de abrir, cuando la ventana incluye tráfico diurno). Además, la alerta se resuelve sola cuando ya no hay cuentas caídas; antes seguía abierta desde el 25/11.
 - **`shopify_backlog`:** dos casos SAC de noviembre (Casa Ceiba) sin cerrar mantenían una alerta de plataforma con 8,181 repeticiones. Un caso abierto es una tarea pendiente de la cuenta, no una falla: ahora sus dueños o admins y la persona asignada reciben **un** aviso por caso (`case:<id>:escalated`). La alerta de plataforma queda solo para solicitudes trabadas y avisos sin entregar.
 - **Tests:** `liveness.test.ts` (fuera y dentro del horario) y `backlog-cases.test.ts` (nuevo).
+
+### 2026-12-20 — Claude Code (autorespuestas de negocios)
+
+- **Origen:** en VSR, la IA contestó la autorespuesta de Ara Importaciones («Puedes indicarme el producto que necesitas… responderemos tu mensaje») como si fuera un comprador. A Gente Creativa (una agencia que ofrecía publicidad) le mandó el banner de «Paquetes», porque su mensaje decía «paquete», antes de darle los teléfonos de compras.
+- **Código:** `VENDOR_VOICE` (`muted-contact.ts`) reconoce las autorespuestas de negocios: «responderemos tu mensaje», «indicarme el producto», «gracias por escribir a…», «gracias por comunicarte con nosotros», «¿a qué se dedica tu negocio?» y «te atiende <Nombre>». En esos hilos la IA no contesta nada, ni texto ni banner. Tests con las frases reales y con frases de huéspedes que no deben activarlo.
