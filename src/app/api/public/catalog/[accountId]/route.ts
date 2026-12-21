@@ -58,7 +58,7 @@ export async function GET(
   ] = await Promise.all([
     db
       .from('accounts')
-      .select('name, default_currency, industry_vertical, catalog_banner_url')
+      .select('name, default_currency, industry_vertical, catalog_banner_url, catalog_delivery_mode')
       .eq('id', accountId)
       .maybeSingle(),
     db
@@ -80,7 +80,8 @@ export async function GET(
       .order('position'),
   ])
 
-  if (!account) {
+  // The owner turned the catalog off: the public page is closed too.
+  if (!account || account.catalog_delivery_mode === 'off') {
     return NextResponse.json({ error: 'Not found' }, { status: 404 })
   }
   if (productsError) {

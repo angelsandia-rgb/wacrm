@@ -1750,6 +1750,7 @@
       "title": "Entrega del catálogo",
       "description": "Elige cómo reciben tus clientes el catálogo — adapta lo que ya te funcionaba antes de Chat Sandía, en vez de obligar a todos a usar la página digital.",
       "modeLabel": "Método de entrega",
+      "modeOff": "No enviar catálogo",
       "modeDigital": "Página digital",
       "modePdf": "PDF",
       "modePhotos": "Fotos",

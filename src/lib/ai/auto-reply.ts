@@ -972,7 +972,7 @@ export async function dispatchInboundToAiReply(
     let dealStageOptions: Awaited<ReturnType<typeof loadDealStageOptions>> = null
     let catalog: string[] | null = null
     let quickReplies: Awaited<ReturnType<typeof loadQuickReplyContext>> = null
-    let catalogDeliveryMode: 'digital' | 'pdf' | 'photos' = 'digital'
+    let catalogDeliveryMode: 'digital' | 'pdf' | 'photos' | 'off' = 'digital'
     let quotesAsImage = false
     let catalogSlug: string | null = null
     let isHotel = false
@@ -1072,7 +1072,7 @@ export async function dispatchInboundToAiReply(
         throw accountMetadataError
       }
       catalogDeliveryMode =
-        (catalogModeRow?.catalog_delivery_mode as 'digital' | 'pdf' | 'photos' | undefined) ?? 'digital'
+        (catalogModeRow?.catalog_delivery_mode as 'digital' | 'pdf' | 'photos' | 'off' | undefined) ?? 'digital'
       catalogSlug = (catalogModeRow?.catalog_slug as string | null | undefined) ?? null
       quotesAsImage = catalogModeRow?.quote_delivery_mode === 'image'
       isHotel = (catalogModeRow?.industry_vertical as string | undefined) === 'hotel'
@@ -1537,9 +1537,9 @@ For airport transport, record the guest's request in nota on the relevant existi
     if (modelSendCatalog && !catalogRequested) {
       console.warn(`[ai auto-reply] conversation ${conversationId}: model sent the catalog unrequested — suppressed`)
     }
-    const sendCatalog =
+    const sendCatalog = catalogDeliveryMode !== 'off' && (
       (modelSendCatalog && catalogRequested) ||
-      (!quickReplyId && customerAskedForCatalog && Boolean(catalog?.length))
+      (!quickReplyId && customerAskedForCatalog && Boolean(catalog?.length)))
     const sendRestaurantMenu =
       modelSendRestaurantMenu || (!quickReplyId && hasRestaurantMenu && customerAskedForMenu)
     if (!modelSendCatalog && sendCatalog) {

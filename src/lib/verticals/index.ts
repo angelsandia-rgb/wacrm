@@ -52,7 +52,7 @@ export interface VerticalDefinition {
   /** Events to pre-select on `google_sheets_config.events` (only if a row exists). */
   googleSheetsEvents: string[]
   /** Account-level scalar settings to apply. */
-  accountSettings: { catalog_delivery_mode?: 'digital' | 'pdf' | 'photos' }
+  accountSettings: { catalog_delivery_mode?: 'digital' | 'pdf' | 'photos' | 'off' }
   /** Pre-fill `ai_configs.system_prompt` ONLY when it is currently empty. */
   aiSystemPromptScaffold?: string
   /** Sidebar `labelKey`s hidden for this vertical (absent = show all). */

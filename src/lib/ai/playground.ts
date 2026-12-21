@@ -70,7 +70,7 @@ export async function runPlaygroundTurn(db: SupabaseClient, accountId: string, r
     knowledge,
     catalog,
     catalogDeliveryMode:
-      (account?.catalog_delivery_mode as 'digital' | 'pdf' | 'photos' | undefined) ?? 'digital',
+      (account?.catalog_delivery_mode as 'digital' | 'pdf' | 'photos' | 'off' | undefined) ?? 'digital',
     quickReplies,
     askCustomerTaxInfo: config.askCustomerTaxInfo,
     hotelReservations: isHotel,

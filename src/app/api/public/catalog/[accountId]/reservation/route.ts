@@ -104,10 +104,10 @@ export async function POST(
 
   const { data: account } = await db
     .from('accounts')
-    .select('id, default_currency, industry_vertical')
+    .select('id, default_currency, industry_vertical, catalog_delivery_mode')
     .eq('id', accountId)
     .maybeSingle()
-  if (!account) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  if (!account || account.catalog_delivery_mode === 'off') return NextResponse.json({ error: 'Not found' }, { status: 404 })
   if (account.industry_vertical !== 'hotel') {
     return NextResponse.json({ error: 'Not available' }, { status: 404 })
   }
