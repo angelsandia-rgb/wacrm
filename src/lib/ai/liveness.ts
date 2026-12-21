@@ -15,8 +15,9 @@
 // ============================================================
 
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { dispatchSystemAlert } from '@/lib/observability/alerts'
+import { dispatchSystemAlert, resolveSystemAlert } from '@/lib/observability/alerts'
 import { TEAMMATE_QUIET_MS } from './human-reply'
+import { autoReplyScheduleForAccount, withinAiAttentionHours } from './auto-reply-schedule'
 
 /** Look-back window. Long enough that a healthy bot (30s debounce +
  *  seconds of generation) would definitely have logged usage for any
@@ -55,6 +56,23 @@ export async function checkAiLiveness(db: SupabaseClient): Promise<AiLivenessRes
     .in('account_id', accountIds)
   const calledAccounts = new Set((usageRows ?? []).map((r) => r.account_id as string))
 
+  // Attention hours (e.g. VSR: AI only 8 pm–8 am): outside them the bot is
+  // silent on purpose. The whole window must fall inside the hours, or the
+  // first hour after opening would count daytime traffic.
+  const { data: accountRows } = await db
+    .from('accounts')
+    .select('id, feature_flags, timezone')
+    .in('id', accountIds)
+  const now = new Date()
+  const offHours = new Set(
+    (accountRows ?? [])
+      .filter((a) => {
+        const schedule = autoReplyScheduleForAccount(a)
+        return !withinAiAttentionHours(schedule, now) || !withinAiAttentionHours(schedule, new Date(sinceIso))
+      })
+      .map((a) => a.id as string),
+  )
+
   // AI-eligible inbound in the window: a customer message on an
   // unassigned, non-paused conversation. (An approximation of the real
   // eligibility gates in dispatchInboundToAiReply, deliberately loose —
@@ -77,6 +95,7 @@ export async function checkAiLiveness(db: SupabaseClient): Promise<AiLivenessRes
 
   for (const accountId of accountIds) {
     if (calledAccounts.has(accountId)) continue // bot is alive here
+    if (offHours.has(accountId)) continue // quiet by schedule, not down
     let convIds = convByAccount.get(accountId) ?? []
     if (convIds.length < MIN_DISTINCT_CONVERSATIONS) continue
 
@@ -119,6 +138,9 @@ export async function checkAiLiveness(db: SupabaseClient): Promise<AiLivenessRes
       dedupKey: 'ai_liveness',
       throttleMinutes: 60,
     })
+  } else {
+    // Clear it once healthy, so the panel doesn't show a weeks-old outage.
+    await resolveSystemAlert('ai_liveness')
   }
 
   return { checkedAccounts: accountIds.length, deadAccounts }
