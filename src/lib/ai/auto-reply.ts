@@ -39,7 +39,7 @@ import { logAiUsage } from './usage'
 import { isClosingMessage } from './followups'
 import { contactMutesAi, echoesStaffMessage, isVendorThread } from './muted-contact'
 import { detectCommercialOptOut, persistCommercialOptOut } from './commercial-preferences'
-import { hotelAvailabilityCommitment, withAvailabilityConfirmationTiming, conciseAvailabilityNotice, hasAvailabilityTiming, isAfterHours, withAttentionHours } from './attention-hours'
+import { hotelAvailabilityCommitment, withAvailabilityConfirmationTiming, conciseAvailabilityNotice, hasAvailabilityTiming, isAfterHours, withAttentionHours, afterHoursStart } from './attention-hours'
 import { earlierUserMessages, latestUserMessage, previousAssistantMessage } from './query'
 import { engineSendText } from '@/lib/flows/meta-send'
 import { checkSharedRateLimit, RATE_LIMITS } from '@/lib/rate-limit'
@@ -650,7 +650,8 @@ export async function dispatchInboundToAiReply(
     // leave the message unanswered so recovery can check again safely.
     if (neverSelfPause) {
       try {
-        if (await teammateRepliedRecently(db, accountId, conversationId, conv.ai_context_reset_at ?? null)
+        if (await teammateRepliedRecently(db, accountId, conversationId, conv.ai_context_reset_at ?? null, new Date(), undefined,
+          afterHoursStart(new Date(), config.autoReplySchedule?.timeZone ?? 'America/Guatemala'))
           && !await canResumeHotelDaytimeInquiry(db, conversationId, config.autoReplySchedule, conv.ai_context_reset_at ?? null)) {
           // Read text only: no provider or media download while staff own the chat.
           const pending = await buildConversationContext(db, conversationId, undefined, null, conv.ai_context_reset_at, null, true)

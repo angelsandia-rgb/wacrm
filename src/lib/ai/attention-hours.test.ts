@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest'
-import { availabilityConfirmationLine, withAvailabilityConfirmationTiming, conciseAvailabilityNotice, hasAvailabilityTiming, isAfterHours, withAttentionHours } from './attention-hours'
+import { availabilityConfirmationLine, withAvailabilityConfirmationTiming, conciseAvailabilityNotice, hasAvailabilityTiming, isAfterHours, withAttentionHours, afterHoursStart } from './attention-hours'
 import { isGiftVoucherAsk } from './hotel-media-intent'
-import { classifyRecentAgentRows } from './human-reply'
+import { classifyRecentAgentRows, teammateRepliedRecently } from './human-reply'
+import type { SupabaseClient } from '@supabase/supabase-js'
 
 describe('hotel meeting 2026-10-09', () => {
   it('after hours = 8 pm to 8 am, Guatemala time', () => {
@@ -74,5 +75,42 @@ describe('concise availability notices',()=>{
     expect(hasAvailabilityTiming(availabilityConfirmationLine(true),true)).toBe(true);
     expect(hasAvailabilityTiming(availabilityConfirmationLine(false),false)).toBe(true);
     expect(hasAvailabilityTiming(availabilityConfirmationLine(false),true)).toBe(false);
+  })
+})
+
+
+describe('night staff window (VSR 2026-12-19: guest waited 2 h 47 m after an evening staff reply)', () => {
+  const tz = 'America/Guatemala' // UTC-6
+  it('afterHoursStart is the last 8 pm local, null in business hours', () => {
+    expect(afterHoursStart(new Date('2026-12-20T02:04:30Z'), tz)).toBe('2026-12-20T02:00:00.000Z') // 8:04 pm
+    expect(afterHoursStart(new Date('2026-12-20T09:15:00Z'), tz)).toBe('2026-12-20T02:00:00.000Z') // 3:15 am
+    expect(afterHoursStart(new Date('2026-12-20T01:50:00Z'), tz)).toBeNull() // 7:50 pm
+  })
+
+  // Fake db: the resume-note lookup (`.like`) finds nothing; the message read returns `rows`.
+  const fakeDb = (rows: { sender_type: string; content_text: string | null; created_at: string }[]) => {
+    const make = () => {
+      let resume = false
+      const chain: Record<string, unknown> = {}
+      for (const k of ['select', 'eq', 'in', 'neq', 'gt', 'order', 'limit']) chain[k] = () => chain
+      chain.like = () => { resume = true; return chain }
+      chain.then = (ok: (v: unknown) => unknown) => ok({ data: resume ? [] : rows, error: null })
+      return chain
+    }
+    return { from: () => make() } as unknown as SupabaseClient
+  }
+  const rows = [
+    { sender_type: 'customer', content_text: 'Quería disponibilidad', created_at: '2026-12-20T01:08:00Z' },
+    { sender_type: 'agent', content_text: 'Le mandé las tarifas', created_at: '2026-12-20T01:50:55Z' }, // 7:50 pm
+  ]
+  const now = new Date('2026-12-20T02:04:30Z') // 8:04 pm
+
+  it('a 7:50 pm staff reply no longer keeps the night AI quiet', async () => {
+    expect(await teammateRepliedRecently(fakeDb(rows), 'a', 'c', null, now)).toBe(true)
+    expect(await teammateRepliedRecently(fakeDb(rows), 'a', 'c', null, now, undefined, afterHoursStart(now, tz))).toBe(false)
+  })
+  it('a staff reply after 8 pm still does', async () => {
+    const late = [...rows, { sender_type: 'agent', content_text: 'Ya le confirmo', created_at: '2026-12-20T02:02:00Z' }]
+    expect(await teammateRepliedRecently(fakeDb(late), 'a', 'c', null, now, undefined, afterHoursStart(now, tz))).toBe(true)
   })
 })

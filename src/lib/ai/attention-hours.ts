@@ -10,6 +10,18 @@ export function isAfterHours(now: Date, timeZone: string): boolean {
   return h >= 20 || h < 8
 }
 
+/** When the current after-hours stretch began (8 pm local), or null in
+ *  business hours. Staff go home at 8 pm: a reply they wrote before then
+ *  must not keep the night AI quiet (VSR 2026-12-19: a guest waited 2 h 47 m). */
+export function afterHoursStart(now: Date, timeZone: string): string | null {
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(now)
+  const h = Number(parts.find((p) => p.type === 'hour')?.value)
+  const m = Number(parts.find((p) => p.type === 'minute')?.value)
+  if (h >= 8 && h < 20) return null
+  const msSince = (((h - 20 + 24) % 24) * 60 + m) * 60_000 + now.getUTCSeconds() * 1000 + now.getUTCMilliseconds()
+  return new Date(now.getTime() - msSince).toISOString()
+}
+
 export function withAttentionHours(text: string, afterHours: boolean, force = false): string {
   if (!text) return text
   const base = text.replace(DEADLINE_SENTENCE_RE, '').replace(PROMISE_RE, '')
