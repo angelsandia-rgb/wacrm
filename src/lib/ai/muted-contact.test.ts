@@ -16,6 +16,11 @@ describe('VSR review 2026-10-09', () => {
   it('a supplier offering THEIR catalog is not asking for ours', () => {
     expect(customerRequestedCatalog([{ role: 'user', content: 'Nos encantaría hacerle llegar nuestro catálogo digital.' }])).toBe(false)
     expect(customerRequestedCatalog([{ role: 'user', content: '¿Me envía su catálogo?' }])).toBe(true)
+    // VSR 2026-12-20: quoting a catalog already seen is not asking for it.
+    expect(customerRequestedCatalog([{ role: 'user', content: 'Según la información que está en su catálogo son Q300 pero acá me dice que son Q400' }])).toBe(false)
+    expect(customerRequestedCatalog([{ role: 'user', content: 'Según su catálogo la suite cuesta menos' }])).toBe(false)
+    expect(customerRequestedCatalog([{ role: 'user', content: 'Ese es el precio del catálogo?' }])).toBe(false)
+    expect(customerRequestedCatalog([{ role: 'user', content: 'Mándeme el catálogo por favor' }])).toBe(true)
   })
 })
 

@@ -6238,3 +6238,8 @@ ahora dice «después de responderle». Validado: typecheck, eslint, build, 3 19
 - **Código:** nuevo `catalog_delivery_mode = 'off'` (migración 194). Con `off`, la IA no ofrece ni envía el catálogo (tampoco el envío automático cuando el cliente escribe «catálogo»), no se nombra el marcador en el prompt, la página pública y el formulario de reservación responden 404, y en Productos → Catálogo aparece la opción «No enviar catálogo». Los precios se siguen contestando con los datos de productos, y las fotos de habitaciones se siguen enviando. Tests nuevos en `send-catalog` y `defaults`.
 - **Datos:** después del deploy, aplicar la migración 194 y poner VSR en `off`, en ese orden. Con el código anterior, `off` caería al enlace digital y además activaría las cotizaciones automáticas.
 - **Precio a Francisco:** el cálculo fue correcto con los datos cargados (Suite Clásica 1 persona: Q300 domingo a jueves, Q400 viernes y sábado). Faltan las tarifas 2027 (corporativa y recreativa) que Ana compartió el 20/12.
+
+### 2026-12-20 — Claude Code (mencionar el catálogo ≠ pedirlo)
+
+- **Origen:** en VSR, Francisco escribió «según la información que está en su catálogo son Q300» y el envío automático de respaldo le mandó el enlace del catálogo. La regla solo ignoraba «nuestro/mi catálogo».
+- **Código:** `CUSTOMER_ASKS_FOR_CATALOG_RE` ya no cuenta referencias como «en su/el catálogo», «según su catálogo» o «del catálogo». Los pedidos («¿me envía su catálogo?», «mándeme el catálogo») siguen funcionando. Tests en `muted-contact.test.ts`. Aplica a todas las cuentas que envían catálogo.
