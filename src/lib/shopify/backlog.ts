@@ -25,7 +25,7 @@ const STUCK_JOB_ATTEMPTS = 8
 
 interface JobRow { account_id: string; event_key: string; attempts: number; created_at: string; last_error: string | null }
 interface RequestRow { id: string; account_id: string; decided_at: string | null }
-interface CaseRow { id: string; account_id: string; created_at: string }
+interface CaseRow { id: string; account_id: string; created_at: string; title?: string; assigned_to?: string | null }
 type Stuck = { requests: string[]; jobs: { key: string; error: string | null }[]; cases: string[] }
 
 /** Pure: per account, what is stuck. Deliberate waits (business hours, cart
@@ -56,8 +56,11 @@ export function stuckByAccount(requests: RequestRow[], jobs: JobRow[], now: Date
  *    customer already wrote back").
  * 1. Form requests unanswered for 72 h become 'expired' (visible, not silently
  *    dropped) and owners/admins get one notice to follow up by hand.
- * 2. Requests stuck mid-placement, notices that do not go out and SAC cases
- *    open > 24 h raise one platform alert per account; it resolves itself once clear.
+ * 2. A SAC case open > 24 h is the account's own to-do: its owners/admins and
+ *    assignee get ONE escalation notice per case (not a platform alert that
+ *    repeats until someone closes it — Casa Ceiba 2026-12: 8,181 repeats).
+ * 3. Requests stuck mid-placement and notices that do not go out raise one
+ *    platform alert per account; it resolves itself once clear.
  */
 export async function runShopifyBacklogCheck(db: SupabaseClient, now: Date = new Date()): Promise<{ expired: number; stuckAccounts: number }> {
   const res = { expired: 0, stuckAccounts: 0 }
@@ -108,20 +111,36 @@ export async function runShopifyBacklogCheck(db: SupabaseClient, now: Date = new
     db.from('shopify_config').select('account_id'),
     db.from('shopify_order_requests').select('id, account_id, decided_at').eq('status', 'processing'),
     db.from('shopify_notification_jobs').select('account_id, event_key, attempts, created_at, last_error').in('status', ['pending', 'processing']),
-    db.from('tasks').select('id, account_id, created_at').eq('status', 'open').like('title', `${SERVICE_CASE_PREFIX}%`),
+    db.from('tasks').select('id, account_id, created_at, title, assigned_to').eq('status', 'open').like('title', `${SERVICE_CASE_PREFIX}%`),
   ])
   const readError = cfgError ?? reqError ?? jobError ?? caseError
   if (readError) throw new Error(`Cannot read Shopify backlog: ${readError.message}`)
   const stuck = stuckByAccount((requests ?? []) as RequestRow[], (jobs ?? []) as JobRow[], now, (cases ?? []) as CaseRow[])
+  const caseById = new Map(((cases ?? []) as CaseRow[]).map((c) => [c.id, c]))
   for (const { account_id: accountId } of accounts ?? []) {
     const dedupKey = `shopify_backlog:${accountId}`
     const s = stuck.get(accountId as string)
-    if (!s) { await resolveSystemAlert(dedupKey); continue }
+    if (s?.cases.length) {
+      const { data: admins, error } = await db.from('profiles').select('user_id')
+        .eq('account_id', accountId).in('account_role', ['owner', 'admin'])
+      if (error) throw error
+      for (const id of s.cases) {
+        const c = caseById.get(id)!
+        const userIds = [...new Set([...(admins ?? []).map((p) => p.user_id as string), ...(c.assigned_to ? [c.assigned_to] : [])])]
+        if (!userIds.length) continue
+        // The event key makes this one notice per case, ever.
+        await enqueueOrderNotification(db, accountId as string, `case:${id}:escalated`, {
+          conversationId: '', text: '', template: null,
+          staff: { userIds, title: 'Caso de atención abierto > 24 h', body: `⏰ «${(c.title ?? '').slice(SERVICE_CASE_PREFIX.length)}» sigue abierto. Atiéndalo o márquelo como hecho en Tareas.` },
+        })
+      }
+    }
+    if (!s?.requests.length && !s?.jobs.length) { await resolveSystemAlert(dedupKey); continue }
     res.stuckAccounts++
     await dispatchSystemAlert({
       severity: 'warning', source: 'shopify_backlog', dedupKey, accountId: accountId as string, throttleMinutes: 6 * 60,
-      title: `Tienda con pendientes atascados: ${s.requests.length} solicitud(es) sin resultado, ${s.jobs.length} aviso(s) sin entregar, ${s.cases.length} caso(s) SAC abiertos > 24 h`,
-      detail: { requests: s.requests.slice(0, 10), jobs: s.jobs.slice(0, 10), cases: s.cases.slice(0, 10) },
+      title: `Tienda con pendientes atascados: ${s.requests.length} solicitud(es) sin resultado, ${s.jobs.length} aviso(s) sin entregar`,
+      detail: { requests: s.requests.slice(0, 10), jobs: s.jobs.slice(0, 10) },
     })
   }
   return res

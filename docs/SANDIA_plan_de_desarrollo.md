@@ -6243,3 +6243,9 @@ ahora dice «después de responderle». Validado: typecheck, eslint, build, 3 19
 
 - **Origen:** en VSR, Francisco escribió «según la información que está en su catálogo son Q300» y el envío automático de respaldo le mandó el enlace del catálogo. La regla solo ignoraba «nuestro/mi catálogo».
 - **Código:** `CUSTOMER_ASKS_FOR_CATALOG_RE` ya no cuenta referencias como «en su/el catálogo», «según su catálogo» o «del catálogo». Los pedidos («¿me envía su catálogo?», «mándeme el catálogo») siguen funcionando. Tests en `muted-contact.test.ts`. Aplica a todas las cuentas que envían catálogo.
+
+### 2026-12-20 — Claude Code (alertas que hacían ruido)
+
+- **`ai_liveness`:** marcaba a VSR como "IA caída" de día, aunque su IA solo atiende de 8 p.m. a 8 a.m. (`ai_attention_hours_20_8`). Ahora omite las cuentas fuera de su horario de atención (y la primera hora después de abrir, cuando la ventana incluye tráfico diurno). Además, la alerta se resuelve sola cuando ya no hay cuentas caídas; antes seguía abierta desde el 25/11.
+- **`shopify_backlog`:** dos casos SAC de noviembre (Casa Ceiba) sin cerrar mantenían una alerta de plataforma con 8,181 repeticiones. Un caso abierto es una tarea pendiente de la cuenta, no una falla: ahora sus dueños o admins y la persona asignada reciben **un** aviso por caso (`case:<id>:escalated`). La alerta de plataforma queda solo para solicitudes trabadas y avisos sin entregar.
+- **Tests:** `liveness.test.ts` (fuera y dentro del horario) y `backlog-cases.test.ts` (nuevo).

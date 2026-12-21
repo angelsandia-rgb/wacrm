@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
-const h = vi.hoisted(() => ({ dispatchSystemAlert: vi.fn().mockResolvedValue(undefined) }))
-vi.mock('@/lib/observability/alerts', () => ({ dispatchSystemAlert: h.dispatchSystemAlert }))
+const h = vi.hoisted(() => ({ dispatchSystemAlert: vi.fn().mockResolvedValue(undefined), resolveSystemAlert: vi.fn().mockResolvedValue(undefined) }))
+vi.mock('@/lib/observability/alerts', () => ({ dispatchSystemAlert: h.dispatchSystemAlert, resolveSystemAlert: h.resolveSystemAlert }))
 
 import { checkAiLiveness } from './liveness'
 
@@ -14,6 +14,7 @@ interface FakeState {
   msgCounts: Record<string, number>
   /** conversations a teammate answered within TEAMMATE_QUIET_MS */
   staffConvs?: string[]
+  accounts?: { id: string; feature_flags: unknown; timezone: string }[]
 }
 
 function fakeDb(s: FakeState): SupabaseClient {
@@ -38,6 +39,14 @@ function fakeDb(s: FakeState): SupabaseClient {
           in: () => c,
           then: (f: (v: unknown) => unknown) =>
             Promise.resolve({ data: s.usageAccounts.map((a) => ({ account_id: a })), error: null }).then(f),
+        }
+        return c
+      }
+      if (table === 'accounts') {
+        const c = {
+          select: () => c,
+          in: () => c,
+          then: (f: (v: unknown) => unknown) => Promise.resolve({ data: s.accounts ?? [], error: null }).then(f),
         }
         return c
       }
@@ -85,7 +94,10 @@ function fakeDb(s: FakeState): SupabaseClient {
   } as unknown as SupabaseClient
 }
 
-beforeEach(() => h.dispatchSystemAlert.mockClear())
+beforeEach(() => {
+  h.dispatchSystemAlert.mockClear()
+  h.resolveSystemAlert.mockClear()
+})
 
 describe('checkAiLiveness', () => {
   it('no alert when there are no AI-enabled accounts', async () => {
@@ -193,5 +205,45 @@ describe('checkAiLiveness', () => {
     )
     expect(r.deadAccounts).toEqual([{ accountId: 'dead', eligibleInbound: 6, conversations: 2 }])
     expect(h.dispatchSystemAlert).toHaveBeenCalledTimes(1)
+  })
+
+  it('does NOT alert outside the account\'s AI attention hours, and clears the alert (VSR 2026-12-20)', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-12-20T20:30:00Z')) // 14:30 Guatemala, AI works 20–8
+    try {
+      const r = await checkAiLiveness(
+        fakeDb({
+          aiConfigAccounts: ['a1'],
+          usageAccounts: [],
+          eligibleConvs: [{ id: 'c1', account_id: 'a1' }, { id: 'c2', account_id: 'a1' }],
+          msgCounts: { c1: 3, c2: 3 },
+          accounts: [{ id: 'a1', feature_flags: ['ai_attention_hours_20_8'], timezone: 'America/Guatemala' }],
+        }),
+      )
+      expect(r.deadAccounts).toEqual([])
+      expect(h.dispatchSystemAlert).not.toHaveBeenCalled()
+      expect(h.resolveSystemAlert).toHaveBeenCalledWith('ai_liveness')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('still alerts the same account inside its attention hours', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-12-21T04:30:00Z')) // 22:30 Guatemala
+    try {
+      const r = await checkAiLiveness(
+        fakeDb({
+          aiConfigAccounts: ['a1'],
+          usageAccounts: [],
+          eligibleConvs: [{ id: 'c1', account_id: 'a1' }, { id: 'c2', account_id: 'a1' }],
+          msgCounts: { c1: 3, c2: 3 },
+          accounts: [{ id: 'a1', feature_flags: ['ai_attention_hours_20_8'], timezone: 'America/Guatemala' }],
+        }),
+      )
+      expect(r.deadAccounts).toHaveLength(1)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
