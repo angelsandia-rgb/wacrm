@@ -182,7 +182,9 @@ function looksLikeFakeAppointmentConfirmation(text: string): boolean {
  *  model to react to with `SEND_CATALOG_SENTINEL`. Used only to detect
  *  when the model failed to use a marker it was taught, never to decide
  *  whether to teach it in the first place. */
-const CUSTOMER_ASKS_FOR_CATALOG_RE = /(?<!\b(?:nuestro|mi)\s)\bcat[aá]lo[a-z]o\b|\bcatalog\b|\blista\s+de\s+precios\b|\bprice\s*list\b/i
+// A reference to a catalog already seen ("según su catálogo", "en el catálogo dice Q300",
+// "el precio del catálogo") is not a request: VSR 2026-12-20 sent the link on one.
+const CUSTOMER_ASKS_FOR_CATALOG_RE = /(?<!\b(?:nuestro|mi|del|(?:en|seg[uú]n)\s+(?:su|el|tu|sus|los))\s)\bcat[aá]lo[a-z]o\b|\bcatalog\b|\blista\s+de\s+precios\b|\bprice\s*list\b/i
 export const CATALOG_ONLY_REPLY_TEXT = '¡Claro! 😊 Aquí le comparto nuestro catálogo.'
 
 /** "Lo estoy registrando" / "registrando su pedido" / "su pedido quedó registrado". */
