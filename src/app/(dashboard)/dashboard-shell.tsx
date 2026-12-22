@@ -65,7 +65,7 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
       <CommandMenu />
       <Sidebar open={sidebarOpen} onClose={closeSidebar} />
       <div className="flex flex-1 flex-col overflow-hidden">
-        <Header onOpenSidebar={() => setSidebarOpen(true)} />
+        <Header />
         {/* Thinner horizontal padding on mobile so cards have room to breathe. */}
         <main className="app-scroll flex-1 overflow-y-auto p-4 pb-[calc(4.25rem+env(safe-area-inset-bottom))] sm:p-6 lg:pb-6">
           {/* Above every page: writes are being rejected and here's why.
@@ -73,7 +73,7 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
           <AccountAccessAlert />
           {children}
         </main>
-        <MobileTabBar />
+        <MobileTabBar onOpenMenu={() => setSidebarOpen(true)} />
       </div>
     </div>
   );
