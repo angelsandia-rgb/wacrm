@@ -8,20 +8,24 @@ import {
   IconMessage,
   IconUsers,
   IconGitBranch,
-  IconDots,
+  IconMenu2,
 } from "@tabler/icons-react";
 import { cn } from "@/lib/utils";
 import { useTotalUnread } from "@/hooks/use-total-unread";
 
+// The phone's only navigation: the four daily screens plus "Menú",
+// which opens the full sidebar drawer (everything else lives there).
 const tabs = [
-  { href: "/dashboard", labelKey: "dashboard", icon: IconLayoutDashboard },
   { href: "/inbox", labelKey: "inbox", icon: IconMessage },
   { href: "/contacts", labelKey: "contacts", icon: IconUsers },
   { href: "/pipelines", labelKey: "pipelines", icon: IconGitBranch },
-  { href: "/settings", labelKey: "settings", icon: IconDots },
+  { href: "/dashboard", labelKey: "dashboard", icon: IconLayoutDashboard },
 ] as const;
 
-export function MobileTabBar() {
+const tabClass =
+  "relative flex min-h-14 w-full flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[10px] font-medium transition-colors active:scale-95";
+
+export function MobileTabBar({ onOpenMenu }: { onOpenMenu?: () => void }) {
   const pathname = usePathname();
   const t = useTranslations("Sidebar");
   const unread = useTotalUnread();
@@ -43,10 +47,7 @@ export function MobileTabBar() {
               <Link
                 href={tab.href}
                 aria-current={active ? "page" : undefined}
-                className={cn(
-                  "relative flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[10px] font-medium transition-colors active:scale-95",
-                  active ? "text-primary" : "text-muted-foreground",
-                )}
+                className={cn(tabClass, active ? "text-primary" : "text-muted-foreground")}
               >
                 <span className={cn("relative rounded-full px-4 py-1", active && "bg-primary-soft")}>
                   <tab.icon className="size-5" stroke={active ? 2.4 : 1.9} />
@@ -59,6 +60,14 @@ export function MobileTabBar() {
             </li>
           );
         })}
+        <li>
+          <button type="button" onClick={onOpenMenu} className={cn(tabClass, "text-muted-foreground")}>
+            <span className="rounded-full px-4 py-1">
+              <IconMenu2 className="size-5" stroke={1.9} />
+            </span>
+            <span className="max-w-full truncate">{t("menu")}</span>
+          </button>
+        </li>
       </ul>
     </nav>
   );

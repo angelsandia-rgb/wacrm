@@ -6266,3 +6266,8 @@ ahora dice «después de responderle». Validado: typecheck, eslint, build, 3 19
 
 - **Menú lateral:** las 12 opciones sueltas quedan en secciones. Arriba van Bandeja, Panel y Notificaciones. **Clientes** reúne Contactos y Pipelines (y Pacientes y Citas en clínicas). **Ventas** reúne Productos, Calendario y KPIs. **Marketing y automatización** reúne Difusiones, Automatizaciones, Flujos y Agentes de IA; esta sección viene plegada y se abre sola si estás en una de sus páginas. El navegador recuerda si la abriste (`sandia.nav.open-groups`). `hidden_nav_keys` y el filtro por vertical siguen igual.
 - **Colores:** tema nuevo `sandia` (verde cáscara, `oklch(0.52 0.14 150)`), ahora el predeterminado. El rojo (`--destructive`) queda solo para alertas y errores. Quien ya eligió otro color en Configuración → Apariencia lo conserva.
+
+### 2026-12-22 — Claude Code (teléfono más simple)
+
+- **Una sola navegación en el teléfono:** la barra de abajo queda con Bandeja, Contactos, Pipelines, Panel y **Menú**. «Menú» abre el menú lateral completo, ya agrupado; antes el botón «Más» (tres puntos) llevaba directo a Configuración.
+- **Encabezado del teléfono:** quedan solo el título, el Assistant y la búsqueda. Se quitaron la hamburguesa (duplicaba «Menú»), el botón de modo oscuro (sigue en Configuración → Apariencia) y el avatar (la cuenta está dentro de «Menú»). La computadora no cambia.
