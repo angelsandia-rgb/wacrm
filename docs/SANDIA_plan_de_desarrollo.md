@@ -6261,3 +6261,8 @@ ahora dice «después de responderle». Validado: typecheck, eslint, build, 3 19
 - **Código:** regla de layout para WhatsApp en el prompt base (`defaults.ts`, todas las cuentas): párrafos de una o dos frases separados por línea en blanco, saludo aparte de la respuesta, cada opción o precio en su propia línea con «• » y la pregunta final aparte. `breakInlineBullets()` (`auto-reply.ts`): con dos o más viñetas en la misma línea, pone cada una en su línea antes de enviar. Un texto ya ordenado y las respuestas rápidas no se tocan. Test: `inline-bullets.test.ts`.
 - **Desplegado:** `aaaf0f1`, health 200.
 - **Ese mismo día:** VSR canceló el servicio. Su IA quedó apagada (`is_active`, `auto_reply_enabled` y `followups_enabled` en false). No tiene SLA, CSAT, automatizaciones, flujos ni difusiones pendientes.
+
+### 2026-12-22 — Claude Code (menú agrupado y color Sandía)
+
+- **Menú lateral:** las 12 opciones sueltas quedan en secciones. Arriba van Bandeja, Panel y Notificaciones. **Clientes** reúne Contactos y Pipelines (y Pacientes y Citas en clínicas). **Ventas** reúne Productos, Calendario y KPIs. **Marketing y automatización** reúne Difusiones, Automatizaciones, Flujos y Agentes de IA; esta sección viene plegada y se abre sola si estás en una de sus páginas. El navegador recuerda si la abriste (`sandia.nav.open-groups`). `hidden_nav_keys` y el filtro por vertical siguen igual.
+- **Colores:** tema nuevo `sandia` (verde cáscara, `oklch(0.52 0.14 150)`), ahora el predeterminado. El rojo (`--destructive`) queda solo para alertas y errores. Quien ya eligió otro color en Configuración → Apariencia lo conserva.

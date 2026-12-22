@@ -272,9 +272,23 @@ html[data-mode="dark"] {
 }
 
 /* ---- ACCENT: primary color ----
- * `blue` is the new default — Twenty's action blue (~#1961ED). */
+ * `sandia` is the default (2026-12): watermelon-rind green for
+ * actions, so red (--destructive) only ever means an alert. */
 
 :root,
+html[data-theme="sandia"] {
+  --primary: oklch(0.52 0.14 150);
+  --primary-foreground: oklch(0.985 0 0);
+  --primary-hover: oklch(0.47 0.13 150);
+  --primary-soft: oklch(0.52 0.14 150 / 0.1);
+  --primary-soft-2: oklch(0.52 0.14 150 / 0.18);
+  --ring: oklch(0.52 0.14 150);
+  --chart-1: oklch(0.52 0.14 150);
+  --sidebar-primary: oklch(0.52 0.14 150);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-ring: oklch(0.52 0.14 150);
+}
+
 html[data-theme="blue"] {
   --primary: oklch(0.53 0.215 262);
   --primary-foreground: oklch(0.985 0 0);

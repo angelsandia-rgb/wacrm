@@ -14,6 +14,7 @@
  */
 
 export const THEME_IDS = [
+  "sandia",
   "blue",
   "violet",
   "emerald",
@@ -24,7 +25,7 @@ export const THEME_IDS = [
 
 export type ThemeId = (typeof THEME_IDS)[number];
 
-export const DEFAULT_THEME: ThemeId = "blue";
+export const DEFAULT_THEME: ThemeId = "sandia";
 
 export const STORAGE_KEY = "wacrm.theme";
 
@@ -109,9 +110,15 @@ export interface ThemeMeta {
 
 export const THEMES: ReadonlyArray<ThemeMeta> = [
   {
+    id: "sandia",
+    name: "Sandía",
+    tagline: "La marca: verde cáscara para las acciones; el rojo queda para alertas.",
+    swatch: "oklch(0.52 0.14 150)",
+  },
+  {
     id: "blue",
     name: "Blue",
-    tagline: "The default — Twenty-style action blue, calm and product-y.",
+    tagline: "Twenty-style action blue, calm and product-y.",
     swatch: "oklch(0.53 0.215 262)",
   },
   {

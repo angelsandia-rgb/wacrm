@@ -33,6 +33,9 @@
   },
   "Sidebar": {
     "title": "Chat Sandía",
+    "groupClients": "고객",
+    "groupSales": "영업",
+    "groupGrowth": "마케팅 및 자동화",
     "dashboard": "대시보드",
     "kpis": "KPI",
     "inbox": "인박스",
