@@ -6254,3 +6254,10 @@ ahora dice «después de responderle». Validado: typecheck, eslint, build, 3 19
 
 - **Origen:** en VSR, la IA contestó la autorespuesta de Ara Importaciones («Puedes indicarme el producto que necesitas… responderemos tu mensaje») como si fuera un comprador. A Gente Creativa (una agencia que ofrecía publicidad) le mandó el banner de «Paquetes», porque su mensaje decía «paquete», antes de darle los teléfonos de compras.
 - **Código:** `VENDOR_VOICE` (`muted-contact.ts`) reconoce las autorespuestas de negocios: «responderemos tu mensaje», «indicarme el producto», «gracias por escribir a…», «gracias por comunicarte con nosotros», «¿a qué se dedica tu negocio?» y «te atiende <Nombre>». En esos hilos la IA no contesta nada, ni texto ni banner. Tests con las frases reales y con frases de huéspedes que no deben activarlo.
+
+### 2026-12-21 — Claude Code (estructura de los mensajes de WhatsApp, #453)
+
+- **Origen:** los mensajes de la IA salían como un solo bloque. En VSR (20/12) una lista de tarifas llegó así: «por noche: • 1 persona: … • 2 personas: … La disponibilidad… ¿Su salida…?». El prompt base no traía ninguna regla de formato.
+- **Código:** regla de layout para WhatsApp en el prompt base (`defaults.ts`, todas las cuentas): párrafos de una o dos frases separados por línea en blanco, saludo aparte de la respuesta, cada opción o precio en su propia línea con «• » y la pregunta final aparte. `breakInlineBullets()` (`auto-reply.ts`): con dos o más viñetas en la misma línea, pone cada una en su línea antes de enviar. Un texto ya ordenado y las respuestas rápidas no se tocan. Test: `inline-bullets.test.ts`.
+- **Desplegado:** `aaaf0f1`, health 200.
+- **Ese mismo día:** VSR canceló el servicio. Su IA quedó apagada (`is_active`, `auto_reply_enabled` y `followups_enabled` en false). No tiene SLA, CSAT, automatizaciones, flujos ni difusiones pendientes.
