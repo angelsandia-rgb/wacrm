@@ -33,6 +33,9 @@
   },
   "Sidebar": {
     "title": "Chat Sandía",
+    "groupClients": "Customers",
+    "groupSales": "Sales",
+    "groupGrowth": "Marketing & automation",
     "dashboard": "Dashboard",
     "kpis": "KPIs",
     "inbox": "Inbox",

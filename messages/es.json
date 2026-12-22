@@ -2819,6 +2819,9 @@
   },
   "Sidebar": {
     "title": "Chat Sandía",
+    "groupClients": "Clientes",
+    "groupSales": "Ventas",
+    "groupGrowth": "Marketing y automatización",
     "dashboard": "Panel",
     "kpis": "KPIs",
     "inbox": "Bandeja de entrada",

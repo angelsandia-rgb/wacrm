@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/use-auth";
 import { resolveHiddenNavKeys } from "@/lib/verticals";
@@ -33,6 +33,7 @@ import {
   IconSitemap,
   IconX,
   IconBolt,
+  IconChevronDown,
   type Icon,
 } from "@tabler/icons-react";
 import type { AccountRole } from "@/lib/auth/roles";
@@ -106,28 +107,61 @@ interface NavItem {
    * clinic. Keyed by `industry_vertical`; falls back to `labelKey`.
    */
   labelKeyByVertical?: Record<string, string>;
+  /** Section the row is listed under; absent = the top block. */
+  group?: NavGroup;
+}
+
+type NavGroup = "groupClients" | "groupSales" | "groupGrowth";
+const NAV_GROUPS: NavGroup[] = ["groupClients", "groupSales", "groupGrowth"];
+/** Groups shown folded until opened (or until one of their pages is active). */
+const FOLDED_BY_DEFAULT: NavGroup[] = ["groupGrowth"];
+const OPEN_GROUPS_KEY = "sandia.nav.open-groups";
+
+function subscribeOpenGroups(onChange: () => void) {
+  window.addEventListener("storage", onChange);
+  window.addEventListener(OPEN_GROUPS_KEY, onChange);
+  return () => {
+    window.removeEventListener("storage", onChange);
+    window.removeEventListener(OPEN_GROUPS_KEY, onChange);
+  };
+}
+function readOpenGroups(): string {
+  try {
+    return localStorage.getItem(OPEN_GROUPS_KEY) ?? "[]";
+  } catch {
+    return "[]";
+  }
+}
+function parseOpenGroups(raw: string): NavGroup[] {
+  try {
+    const saved: unknown = JSON.parse(raw);
+    return Array.isArray(saved) ? saved.filter((g): g is NavGroup => NAV_GROUPS.includes(g)) : [];
+  } catch {
+    return [];
+  }
 }
 
 const navItems: NavItem[] = [
-  { href: "/dashboard", labelKey: "dashboard", icon: IconLayoutDashboard },
-  { href: "/kpis", labelKey: "kpis", icon: IconTrendingUp },
   { href: "/inbox", labelKey: "inbox", icon: IconMessage },
+  { href: "/dashboard", labelKey: "dashboard", icon: IconLayoutDashboard },
   { href: "/notifications", labelKey: "notifications", icon: IconBell },
-  { href: "/patients", labelKey: "patients", icon: IconUserHeart, vertical: "clinica" },
-  { href: "/appointments", labelKey: "appointments", icon: IconCalendarClock, vertical: "clinica" },
-  { href: "/contacts", labelKey: "contacts", icon: IconUsers },
-  { href: "/pipelines", labelKey: "pipelines", icon: IconGitBranch },
-  { href: "/calendar", labelKey: "calendar", icon: IconCalendarEvent },
+  { href: "/patients", labelKey: "patients", icon: IconUserHeart, vertical: "clinica", group: "groupClients" },
+  { href: "/appointments", labelKey: "appointments", icon: IconCalendarClock, vertical: "clinica", group: "groupClients" },
+  { href: "/contacts", labelKey: "contacts", icon: IconUsers, group: "groupClients" },
+  { href: "/pipelines", labelKey: "pipelines", icon: IconGitBranch, group: "groupClients" },
   {
     href: "/products",
     labelKey: "products",
     icon: IconPackage,
     labelKeyByVertical: { clinica: "services" },
+    group: "groupSales",
   },
-  { href: "/broadcasts", labelKey: "broadcasts", icon: IconSpeakerphone },
-  { href: "/automations", labelKey: "automations", icon: IconBolt },
-  { href: "/flows", labelKey: "flows", icon: IconSitemap, beta: true },
-  { href: "/agents", labelKey: "aiAgents", icon: IconRobot },
+  { href: "/calendar", labelKey: "calendar", icon: IconCalendarEvent, group: "groupSales" },
+  { href: "/kpis", labelKey: "kpis", icon: IconTrendingUp, group: "groupSales" },
+  { href: "/broadcasts", labelKey: "broadcasts", icon: IconSpeakerphone, group: "groupGrowth" },
+  { href: "/automations", labelKey: "automations", icon: IconBolt, group: "groupGrowth" },
+  { href: "/flows", labelKey: "flows", icon: IconSitemap, beta: true, group: "groupGrowth" },
+  { href: "/agents", labelKey: "aiAgents", icon: IconRobot, group: "groupGrowth" },
 ];
 
 const bottomNavItems = [
@@ -191,74 +225,34 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
     };
   }, [open, onClose]);
 
-  return (
-    <>
-      {/* Backdrop — only exists on mobile and only when open. Clicking
-          it closes the drawer. Hidden from lg+ since the sidebar is
-          part of the main flex row there. */}
-      <button
-        type="button"
-        aria-label={t("closeMenu")}
-        onClick={onClose}
-        className={cn(
-          "fixed inset-0 z-30 bg-background/70 backdrop-blur-sm transition-opacity lg:hidden",
-          open
-            ? "pointer-events-auto opacity-100"
-            : "pointer-events-none opacity-0",
-        )}
-      />
+  // Folded groups the user opened, remembered per browser.
+  const openGroupsRaw = useSyncExternalStore(subscribeOpenGroups, readOpenGroups, () => "[]");
+  const openGroups = parseOpenGroups(openGroupsRaw);
+  const toggleGroup = (group: NavGroup) => {
+    const next = openGroups.includes(group)
+      ? openGroups.filter((g) => g !== group)
+      : [...openGroups, group];
+    try {
+      localStorage.setItem(OPEN_GROUPS_KEY, JSON.stringify(next));
+    } catch {
+      /* storage unavailable */
+    }
+    window.dispatchEvent(new Event(OPEN_GROUPS_KEY));
+  };
 
-      <aside
-        className={cn(
-          // Mobile: fixed drawer that slides in from the left.
-          "app-sidebar fixed inset-y-0 left-0 z-40 flex h-full w-[min(20rem,88vw)] flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground shadow-2xl",
-          "transition-transform duration-200 ease-out will-change-transform",
-          open ? "translate-x-0" : "-translate-x-full",
-          // Desktop: static, always visible — reset all the mobile framing.
-          "lg:static lg:z-0 lg:w-60 lg:translate-x-0 lg:shadow-none lg:transition-none",
-        )}
-        aria-label="Primary"
-      >
-        {/* Logo row. On mobile we put a close button here; on desktop the
-            close button is hidden since the sidebar is always-visible. */}
-        <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-sidebar-border px-3">
-          <Link href="/dashboard" className="flex items-center gap-2 rounded-md px-1 py-1 hover:bg-sidebar-accent">
-            <div className="h-7 w-7 shrink-0 overflow-hidden rounded-md">
-              {/* eslint-disable-next-line @next/next/no-img-element -- small static brand mark, not worth next/image's remote-domain setup. */}
-              <img
-                src="/icons/mark.png"
-                alt=""
-                className="h-full w-full object-cover"
-              />
-            </div>
-            <span className="text-sm font-semibold text-sidebar-foreground">
-              {t("title")}
-            </span>
-          </Link>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={t("closeMenu")}
-            className="flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground lg:hidden"
-          >
-            <IconX className="h-5 w-5" />
-          </button>
-        </div>
+  const visibleItems = navItems
+    .filter((item) => !hiddenNav.includes(item.labelKey))
+    .filter(
+      (item) =>
+        !item.vertical ||
+        item.vertical === (account?.industry_vertical ?? "generic"),
+    );
+  const isItemActive = (item: NavItem) =>
+    pathname === item.href ||
+    (item.href !== "/dashboard" && pathname.startsWith(item.href));
 
-        {/* Main navigation */}
-        <nav className="flex-1 overflow-y-auto px-3 py-4">
-          <ul className="flex flex-col gap-1">
-            {navItems
-              .filter((item) => !hiddenNav.includes(item.labelKey))
-              .filter(
-                (item) =>
-                  !item.vertical ||
-                  item.vertical === (account?.industry_vertical ?? "generic"),
-              )
-              .map((item) => {
-              const isActive =
-                pathname === item.href ||
-                (item.href !== "/dashboard" && pathname.startsWith(item.href));
+  const renderItem = (item: NavItem) => {
+              const isActive = isItemActive(item);
 
               const showUnreadDot =
                 item.href === "/inbox" && totalUnread > 0 && !isActive;
@@ -318,8 +312,96 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
                   </Link>
                 </li>
               );
-            })}
+  };
+
+  return (
+    <>
+      {/* Backdrop — only exists on mobile and only when open. Clicking
+          it closes the drawer. Hidden from lg+ since the sidebar is
+          part of the main flex row there. */}
+      <button
+        type="button"
+        aria-label={t("closeMenu")}
+        onClick={onClose}
+        className={cn(
+          "fixed inset-0 z-30 bg-background/70 backdrop-blur-sm transition-opacity lg:hidden",
+          open
+            ? "pointer-events-auto opacity-100"
+            : "pointer-events-none opacity-0",
+        )}
+      />
+
+      <aside
+        className={cn(
+          // Mobile: fixed drawer that slides in from the left.
+          "app-sidebar fixed inset-y-0 left-0 z-40 flex h-full w-[min(20rem,88vw)] flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground shadow-2xl",
+          "transition-transform duration-200 ease-out will-change-transform",
+          open ? "translate-x-0" : "-translate-x-full",
+          // Desktop: static, always visible — reset all the mobile framing.
+          "lg:static lg:z-0 lg:w-60 lg:translate-x-0 lg:shadow-none lg:transition-none",
+        )}
+        aria-label="Primary"
+      >
+        {/* Logo row. On mobile we put a close button here; on desktop the
+            close button is hidden since the sidebar is always-visible. */}
+        <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-sidebar-border px-3">
+          <Link href="/dashboard" className="flex items-center gap-2 rounded-md px-1 py-1 hover:bg-sidebar-accent">
+            <div className="h-7 w-7 shrink-0 overflow-hidden rounded-md">
+              {/* eslint-disable-next-line @next/next/no-img-element -- small static brand mark, not worth next/image's remote-domain setup. */}
+              <img
+                src="/icons/mark.png"
+                alt=""
+                className="h-full w-full object-cover"
+              />
+            </div>
+            <span className="text-sm font-semibold text-sidebar-foreground">
+              {t("title")}
+            </span>
+          </Link>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t("closeMenu")}
+            className="flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground lg:hidden"
+          >
+            <IconX className="h-5 w-5" />
+          </button>
+        </div>
+
+        {/* Main navigation */}
+        <nav className="flex-1 overflow-y-auto px-3 py-4">
+          <ul className="flex flex-col gap-1">
+            {visibleItems.filter((item) => !item.group).map(renderItem)}
           </ul>
+          {NAV_GROUPS.map((group) => {
+            const items = visibleItems.filter((item) => item.group === group);
+            if (items.length === 0) return null;
+            const foldable = FOLDED_BY_DEFAULT.includes(group);
+            const expanded =
+              !foldable || openGroups.includes(group) || items.some(isItemActive);
+            return (
+              <div key={group} className="mt-4">
+                {foldable ? (
+                  <button
+                    type="button"
+                    onClick={() => toggleGroup(group)}
+                    aria-expanded={expanded}
+                    className="flex w-full items-center gap-1 px-2.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/80 hover:text-sidebar-foreground"
+                  >
+                    <span className="flex-1 text-left">{t(group)}</span>
+                    <IconChevronDown
+                      className={cn("h-3.5 w-3.5 transition-transform", !expanded && "-rotate-90")}
+                    />
+                  </button>
+                ) : (
+                  <p className="px-2.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/80">
+                    {t(group)}
+                  </p>
+                )}
+                {expanded && <ul className="flex flex-col gap-1">{items.map(renderItem)}</ul>}
+              </div>
+            );
+          })}
 
           <div className="my-3 border-t border-sidebar-border" />
 
