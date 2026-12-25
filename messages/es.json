@@ -855,6 +855,14 @@
       "upcomingServicesSub": "Spa, actividades y eventos reservados",
       "byCategory": "Por categoría de producto",
       "byCategoryDesc": "Solicitudes, aprobaciones e ingreso estimado de cada categoría que ofreces"
+    },
+    "weekly": {
+      "title": "Esta semana con Sandía",
+      "chats": "chats atendidos por la IA",
+      "night": "atendidos de noche (8 p. m.–8 a. m.)",
+      "payments": "pagos reportados por clientes",
+      "sales": "{count, plural, one {# venta confirmada} other {# ventas confirmadas}}",
+      "confirmHint": "Hay pagos reportados sin confirmar: revísalos en Negocios (etiqueta «Pago reportado») y márcalos como ganados."
     }
   },
   "Flows": {
@@ -1614,7 +1622,9 @@
       "noContact": "Sin contacto",
       "openChat": "Ir al chat",
       "won": "Ganado",
-      "lost": "Perdido"
+      "lost": "Perdido",
+      "paymentReported": "Pago reportado",
+      "paymentReportedHint": "El cliente escribió que ya pagó. Verifica el pago y confirma la venta."
     },
     "form": {
       "editDeal": "Editar Negocio",
@@ -1656,7 +1666,8 @@
       "toastMarkedLost": "Marcado como perdido",
       "toastReopened": "Negocio reabierto",
       "toastFailedDelete": "No se pudo eliminar el negocio",
-      "toastDeleted": "Negocio eliminado"
+      "toastDeleted": "Negocio eliminado",
+      "paymentReportedBanner": "El cliente reportó un pago el {date}. Verifícalo y, si llegó, marca la venta como ganada."
     },
     "settings": {
       "managePipeline": "Administrar Pipeline",

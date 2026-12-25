@@ -457,6 +457,8 @@ export interface Deal {
   /** Why it was lost, set by "Marcar como perdida" (migration 176). */
   lost_reason?: string | null;
   lost_at?: string | null;
+  /** The customer wrote that they paid (migration 195); a person confirms the sale. */
+  payment_reported_at?: string | null;
   created_at: string;
   updated_at?: string;
   contact?: Contact;

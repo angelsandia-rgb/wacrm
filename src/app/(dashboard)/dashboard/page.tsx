@@ -39,6 +39,7 @@ import { ResponseTimeChart } from '@/components/dashboard/response-time-chart'
 import { ActivityFeed } from '@/components/dashboard/activity-feed'
 import { HotelDashboard } from '@/components/dashboard/hotel-dashboard'
 import { ClinicDashboard } from '@/components/dashboard/clinic-dashboard'
+import { WeeklyValueCard } from '@/components/dashboard/weekly-value-card'
 
 import { useTranslations } from 'next-intl'
 
@@ -140,6 +141,7 @@ export default function DashboardPage() {
   if (isClinic) {
     return (
       <div className="space-y-5">
+        <WeeklyValueCard />
         <ClinicDashboard />
         <ActivityFeed items={activity} loading={activityLoading} />
       </div>
@@ -149,6 +151,7 @@ export default function DashboardPage() {
   if (isHotel) {
     return (
       <div className="space-y-5">
+        <WeeklyValueCard />
         <HotelDashboard />
         <ResponseTimeChart data={responseTime} loading={responseTimeLoading} />
         <ActivityFeed items={activity} loading={activityLoading} />
@@ -165,6 +168,8 @@ export default function DashboardPage() {
           {t('description')}
         </p>
       </div>
+
+      <WeeklyValueCard />
 
       {/* Metric cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">

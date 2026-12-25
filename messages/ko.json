@@ -213,6 +213,14 @@
       "upcomingServicesSub": "예약된 스파·활동·이벤트",
       "byCategory": "제품 카테고리별",
       "byCategoryDesc": "제공하는 모든 카테고리의 요청, 승인, 예상 매출"
+    },
+    "weekly": {
+      "title": "이번 주 Sandía 성과",
+      "chats": "AI가 응대한 채팅",
+      "night": "야간 응대 (오후 8시–오전 8시)",
+      "payments": "고객이 보고한 결제",
+      "sales": "{count, plural, other {확정된 판매 #건}}",
+      "confirmHint": "확인되지 않은 결제 보고가 있습니다. 거래에서 \"결제 보고됨\" 표시를 확인하고 성사로 표시하세요."
     }
   },
   "Kpis": {
@@ -930,7 +938,9 @@
       "noContact": "연락처 없음",
       "openChat": "채팅으로 이동",
       "won": "성사",
-      "lost": "실패"
+      "lost": "실패",
+      "paymentReported": "결제 보고됨",
+      "paymentReportedHint": "고객이 결제했다고 했습니다. 결제를 확인하고 판매를 확정하세요."
     },
     "form": {
       "editDeal": "딜 수정",
@@ -972,7 +982,8 @@
       "toastMarkedLost": "실패로 표시했습니다",
       "toastReopened": "딜이 재개되었습니다",
       "toastFailedDelete": "딜을 삭제하지 못했습니다",
-      "toastDeleted": "딜이 삭제되었습니다"
+      "toastDeleted": "딜이 삭제되었습니다",
+      "paymentReportedBanner": "고객이 {date}에 결제를 보고했습니다. 확인 후 입금되었다면 성사로 표시하세요."
     },
     "settings": {
       "managePipeline": "파이프라인 관리",

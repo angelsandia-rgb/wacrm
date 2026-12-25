@@ -6282,3 +6282,11 @@ ahora dice «después de responderle». Validado: typecheck, eslint, build, 3 19
 
 - **Origen:** el prompt por defecto de hoteles (`defaults.ts`) le pedía a la IA usar «Sr./Sra.» con el apellido. Eso choca con la regla de Angel: el formato combinado suena a carta de formulario.
 - **Código:** el prompt ahora pide «Sr.» o «Sra.» solo cuando el género del huésped es claro por lo que escribió; si no, el nombre solo o nada, y nunca «Sr./Sra.». El ejemplo «Con gusto, señor.» quedó como «Con gusto.». `dropSlashTitle()` (`auto-reply.ts`) quita «Sr./Sra.» si el modelo lo escribe igual. Tests en `inline-bullets.test.ts`.
+
+### 2026-12-24 — Claude Code (venta detectada y «Esta semana con Sandía»)
+
+- **Origen:** las cuentas casi nunca marcan negocios como ganados (4 de 251 en 90 días), así que el panel no podía mostrar lo que Sandía vendió. VSR canceló sin ver ese valor.
+- **Venta detectada (migración 195):** columna `deals.payment_reported_at` y trigger `trg_flag_deal_payment_reported` sobre `messages`. Cuando el cliente escribe que ya pagó, depositó, transfirió o envía el comprobante o la boleta, marca el negocio abierto más reciente de ese contacto. Cubre WhatsApp, Instagram y Facebook en un solo lugar y nunca bloquea un mensaje (los errores se ignoran). Solo texto: una foto del comprobante sin texto no se detecta. Probado con 90 días de mensajes reales: 21 detecciones, 18 pagos reales y 3 «ahorita se lo mando».
+- **UI:** la tarjeta del negocio muestra la etiqueta «Pago reportado». Al abrirla, un aviso pide verificar el pago y marcar la venta como ganada. Nada se marca como ganado solo.
+- **Panel:** la tarjeta «Esta semana con Sandía», arriba en todos los paneles (general, hotel y clínica), muestra los chats atendidos por la IA, los atendidos de noche (8 p. m.–8 a. m., hora de la cuenta), los pagos reportados y las ventas confirmadas con su valor (`src/lib/dashboard/weekly-value.ts`, con test).
+- **Catálogo apagado por defecto (migración 196):** las cuentas nuevas empiezan con `catalog_delivery_mode = 'off'`. Las existentes no cambian, y los kits de hotel, clínica y dropshipping siguen poniendo su propio modo.

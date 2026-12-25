@@ -1,7 +1,7 @@
 "use client";
 
 import type { Deal, PipelineStage } from "@/types";
-import { Calendar, Check, MessageCircle, X } from "lucide-react";
+import { Calendar, Check, MessageCircle, Receipt, X } from "lucide-react";
 import { formatCurrency } from "@/lib/currency";
 import { useTranslations } from "next-intl";
 
@@ -82,6 +82,15 @@ export function DealCard({
           <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-semibold text-primary">
             <Check className="h-3 w-3" />
             {t("won")}
+          </span>
+        )}
+        {deal.status === "open" && deal.payment_reported_at && (
+          <span
+            title={t("paymentReportedHint")}
+            className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-600"
+          >
+            <Receipt className="h-3 w-3" />
+            {t("paymentReported")}
           </span>
         )}
         {deal.status === "lost" && (
