@@ -6277,3 +6277,8 @@ ahora dice «después de responderle». Validado: typecheck, eslint, build, 3 19
 - **Datos de uso (todas las cuentas):** Flujos tiene 4 creados, 0 activos y 0 ejecuciones en toda la historia. Automatizaciones: 4, todas de Chat Sandía.
 - **Código:** `DEFAULT_HIDDEN_NAV_KEYS = ['automations', 'flows']` en `src/lib/verticals/index.ts`. `hiddenNavKeysFor()` las suma al valor por defecto de cada vertical. Una cuenta con `hidden_nav_keys` explícito conserva su elección, y en `/admin` se pueden volver a mostrar. Ocultar no apaga nada: las automatizaciones activas siguen corriendo.
 - **Datos:** Chat Sandía queda con `hidden_nav_keys = ['flows']` para seguir viendo sus automatizaciones. Casa Ceiba pasa a `['calendar', 'automations', 'flows']`.
+
+### 2026-12-24 — Claude Code (nunca «Sr./Sra.»)
+
+- **Origen:** el prompt por defecto de hoteles (`defaults.ts`) le pedía a la IA usar «Sr./Sra.» con el apellido. Eso choca con la regla de Angel: el formato combinado suena a carta de formulario.
+- **Código:** el prompt ahora pide «Sr.» o «Sra.» solo cuando el género del huésped es claro por lo que escribió; si no, el nombre solo o nada, y nunca «Sr./Sra.». El ejemplo «Con gusto, señor.» quedó como «Con gusto.». `dropSlashTitle()` (`auto-reply.ts`) quita «Sr./Sra.» si el modelo lo escribe igual. Tests en `inline-bullets.test.ts`.
