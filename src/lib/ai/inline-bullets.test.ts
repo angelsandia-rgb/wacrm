@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { breakInlineBullets } from './auto-reply'
+import { breakInlineBullets, dropSlashTitle } from './auto-reply'
 
 describe('breakInlineBullets', () => {
   it('puts an inline list on its own lines (VSR 2026-12-20)', () => {
@@ -18,5 +18,16 @@ describe('breakInlineBullets', () => {
   it('leaves a single bullet or plain text alone', () => {
     expect(breakInlineBullets('Con gusto • ya le confirmo.')).toBe('Con gusto • ya le confirmo.')
     expect(breakInlineBullets('¡Con mucho gusto!')).toBe('¡Con mucho gusto!')
+  })
+})
+
+describe('dropSlashTitle', () => {
+  it('removes the combined "Sr./Sra." title', () => {
+    expect(dropSlashTitle('Con gusto, Sr./Sra. Pérez, le comparto las fotos.')).toBe('Con gusto, Pérez, le comparto las fotos.')
+    expect(dropSlashTitle('Gracias, Sr./Sra.!')).toBe('Gracias!')
+  })
+  it('keeps a real single title', () => {
+    expect(dropSlashTitle('Con gusto, Sr. Pérez.')).toBe('Con gusto, Sr. Pérez.')
+    expect(dropSlashTitle('Gracias, Sra. López.')).toBe('Gracias, Sra. López.')
   })
 })
