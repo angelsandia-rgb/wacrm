@@ -272,6 +272,12 @@ export function breakInlineBullets(text: string): string {
     .replace(/^\n+/, '')
 }
 
+/** "Sr./Sra." reads like a form letter (VSR rule): drop the combined
+ *  title the model sometimes writes when it doesn't know the gender. */
+export function dropSlashTitle(text: string): string {
+  return text.replace(/\b(?:Sr|Señor)\.?\s*\/\s*(?:Sra|Señora)\.?[ \t]*/gi, '').replace(/,\s*([.!?])/g, '$1')
+}
+
 export function stripCatalogUrls(text: string): string {
   return tidyAfterUrlEdit(text.replace(CATALOG_URL_RE, ''))
 }
@@ -1712,7 +1718,7 @@ For airport transport, record the guest's request in nota on the relevant existi
         .maybeSingle()
       if (qr?.content_text) quickReplyText = { id: qr.id as string, text: qr.content_text as string }
     }
-    let outboundText = quickReplyText?.text ?? breakInlineBullets(text)
+    let outboundText = quickReplyText?.text ?? dropSlashTitle(breakInlineBullets(text))
 
     // Deal with any catalog URL the model pasted into its prose — almost
     // always copied from earlier in the thread, and DEAD once the
