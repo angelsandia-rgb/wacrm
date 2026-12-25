@@ -213,6 +213,14 @@
       "upcomingServicesSub": "Spa, activities & events booked",
       "byCategory": "By product category",
       "byCategoryDesc": "Requests, approvals and estimated revenue for every category you offer"
+    },
+    "weekly": {
+      "title": "This week with Sandía",
+      "chats": "chats handled by the AI",
+      "night": "handled at night (8 pm–8 am)",
+      "payments": "payments reported by customers",
+      "sales": "{count, plural, one {# confirmed sale} other {# confirmed sales}}",
+      "confirmHint": "Some reported payments aren't confirmed yet: check them in Deals (\"Payment reported\" label) and mark them as won."
     }
   },
   "Kpis": {
@@ -930,7 +938,9 @@
       "noContact": "No contact",
       "openChat": "Go to chat",
       "won": "Won",
-      "lost": "Lost"
+      "lost": "Lost",
+      "paymentReported": "Payment reported",
+      "paymentReportedHint": "The customer wrote that they paid. Check the payment and confirm the sale."
     },
     "form": {
       "editDeal": "Edit Deal",
@@ -972,7 +982,8 @@
       "toastMarkedLost": "Marked as lost",
       "toastReopened": "Deal reopened",
       "toastFailedDelete": "Failed to delete deal",
-      "toastDeleted": "Deal deleted"
+      "toastDeleted": "Deal deleted",
+      "paymentReportedBanner": "The customer reported a payment on {date}. Check it and, if it arrived, mark the deal as won."
     },
     "settings": {
       "managePipeline": "Manage Pipeline",

@@ -400,6 +400,13 @@ export function DealForm({
                 <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
                   {t("status")}
                 </p>
+                {deal.status === "open" && deal.payment_reported_at && (
+                  <p className="rounded-md bg-amber-500/10 px-2 py-1.5 text-sm text-amber-700 dark:text-amber-400">
+                    {t("paymentReportedBanner", {
+                      date: new Date(deal.payment_reported_at).toLocaleDateString(),
+                    })}
+                  </p>
+                )}
                 {deal.status === "lost" ? (
                   deal.lost_reason ? (
                     <p className="text-sm text-muted-foreground">Motivo de pérdida: {deal.lost_reason}</p>
