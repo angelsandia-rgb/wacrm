@@ -400,9 +400,14 @@ export function isVerticalSlug(v: unknown): v is VerticalSlug {
   return typeof v === 'string' && (VERTICAL_SLUGS as readonly string[]).includes(v)
 }
 
-/** Sidebar `labelKey`s hidden for a vertical (empty for unknown/generic). */
+/** Hidden for every company unless it opts in (2026-12 usage review:
+ *  flows had 0 runs ever; automations were used by one account). An
+ *  admin re-enables them per company in /admin (`hidden_nav_keys`). */
+export const DEFAULT_HIDDEN_NAV_KEYS = ['automations', 'flows']
+
+/** Sidebar `labelKey`s hidden for a vertical: the base set plus its own. */
 export function hiddenNavKeysFor(slug: string): string[] {
-  return getVertical(slug)?.hiddenNavKeys ?? []
+  return [...new Set([...DEFAULT_HIDDEN_NAV_KEYS, ...(getVertical(slug)?.hiddenNavKeys ?? [])])]
 }
 
 /**
