@@ -79,7 +79,7 @@ describe('vertical registry', () => {
     expect(d.pipeline!.stages.filter((s) => s.is_won)).toHaveLength(1)
     expect(d.pipeline!.stages.at(-1)?.is_won).toBe(true)
     for (const e of d.googleSheetsEvents) expect(WEBHOOK_EVENTS).toContain(e)
-    expect(hiddenNavKeysFor('dropshipping')).toEqual(['calendar'])
+    expect(hiddenNavKeysFor('dropshipping')).toEqual(['automations', 'flows', 'calendar'])
     expect(d.aiSystemPromptScaffold).toBeTruthy()
     // Products come from Shopify: the catalog is the product page, not uploaded photos.
     expect(d.accountSettings.catalog_delivery_mode).toBe('digital')
@@ -124,9 +124,9 @@ describe('vertical registry', () => {
   })
 
   it('hidden-key helpers default to empty', () => {
-    expect(hiddenNavKeysFor('generic')).toEqual([])
-    expect(hiddenNavKeysFor('hotel')).toEqual([])
-    expect(hiddenNavKeysFor('bogus')).toEqual([])
+    expect(hiddenNavKeysFor('generic')).toEqual(['automations', 'flows'])
+    expect(hiddenNavKeysFor('hotel')).toEqual(['automations', 'flows'])
+    expect(hiddenNavKeysFor('bogus')).toEqual(['automations', 'flows'])
     expect(hiddenSettingsSectionsFor('hotel')).toEqual([])
   })
 
@@ -134,9 +134,9 @@ describe('vertical registry', () => {
     it('falls back to the vertical default when no per-company override', () => {
       expect(
         resolveHiddenNavKeys({ hidden_nav_keys: null, industry_vertical: 'hotel' }),
-      ).toEqual([])
-      expect(resolveHiddenNavKeys(null)).toEqual([])
-      expect(resolveHiddenNavKeys(undefined)).toEqual([])
+      ).toEqual(['automations', 'flows'])
+      expect(resolveHiddenNavKeys(null)).toEqual(['automations', 'flows'])
+      expect(resolveHiddenNavKeys(undefined)).toEqual(['automations', 'flows'])
     })
 
     it('an explicit per-company array wins over the vertical default', () => {

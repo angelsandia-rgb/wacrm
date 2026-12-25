@@ -6271,3 +6271,9 @@ ahora dice «después de responderle». Validado: typecheck, eslint, build, 3 19
 
 - **Una sola navegación en el teléfono:** la barra de abajo queda con Bandeja, Contactos, Pipelines, Panel y **Menú**. «Menú» abre el menú lateral completo, ya agrupado; antes el botón «Más» (tres puntos) llevaba directo a Configuración.
 - **Encabezado del teléfono:** quedan solo el título, el Assistant y la búsqueda. Se quitaron la hamburguesa (duplicaba «Menú»), el botón de modo oscuro (sigue en Configuración → Apariencia) y el avatar (la cuenta está dentro de «Menú»). La computadora no cambia.
+
+### 2026-12-24 — Claude Code (ocultar del menú lo que no se usa)
+
+- **Datos de uso (todas las cuentas):** Flujos tiene 4 creados, 0 activos y 0 ejecuciones en toda la historia. Automatizaciones: 4, todas de Chat Sandía.
+- **Código:** `DEFAULT_HIDDEN_NAV_KEYS = ['automations', 'flows']` en `src/lib/verticals/index.ts`. `hiddenNavKeysFor()` las suma al valor por defecto de cada vertical. Una cuenta con `hidden_nav_keys` explícito conserva su elección, y en `/admin` se pueden volver a mostrar. Ocultar no apaga nada: las automatizaciones activas siguen corriendo.
+- **Datos:** Chat Sandía queda con `hidden_nav_keys = ['flows']` para seguir viendo sus automatizaciones. Casa Ceiba pasa a `['calendar', 'automations', 'flows']`.
