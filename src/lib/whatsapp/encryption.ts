@@ -27,6 +27,10 @@ import crypto from 'crypto'
  */
 
 const ENCRYPTION_KEY = process.env.ENCRYPTION_KEY!
+// Rotation: while ENCRYPTION_KEY_PREVIOUS is set, decrypt() falls back to
+// it, so rows written with the old key keep working until
+// scripts/rotate-encryption-key.ts re-encrypts them. encrypt() always
+// uses ENCRYPTION_KEY. See docs/ROTACION_ENCRYPTION_KEY.md.
 // 12 bytes is the NIST-recommended IV length for GCM — keeps the
 // counter block well below 2^32 and matches the default web-crypto
 // behaviour, so any future port is straightforward.
@@ -48,6 +52,17 @@ export function encrypt(text: string): string {
 }
 
 export function decrypt(encryptedText: string): string {
+  try {
+    return decryptWithKey(encryptedText, ENCRYPTION_KEY)
+  } catch (err) {
+    const previous = process.env.ENCRYPTION_KEY_PREVIOUS
+    if (!previous) throw err
+    return decryptWithKey(encryptedText, previous)
+  }
+}
+
+/** Decrypt with one explicit hex key. Used by decrypt() and the rotation script. */
+export function decryptWithKey(encryptedText: string, keyHex: string): string {
   const parts = encryptedText.split(':')
 
   if (parts.length === 3) {
@@ -67,7 +82,7 @@ export function decrypt(encryptedText: string): string {
     }
     const decipher = crypto.createDecipheriv(
       'aes-256-gcm',
-      Buffer.from(ENCRYPTION_KEY, 'hex'),
+      Buffer.from(keyHex, 'hex'),
       iv,
     )
     decipher.setAuthTag(authTag)
@@ -87,7 +102,7 @@ export function decrypt(encryptedText: string): string {
     }
     const decipher = crypto.createDecipheriv(
       'aes-256-cbc',
-      Buffer.from(ENCRYPTION_KEY, 'hex'),
+      Buffer.from(keyHex, 'hex'),
       iv,
     )
     let decrypted = decipher.update(ctHex, 'hex', 'utf8')

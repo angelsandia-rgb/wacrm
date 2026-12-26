@@ -3,7 +3,8 @@
 //
 // Public. Two levels:
 //   - default        -> LIVENESS: app + database. 200 ok / 503 down.
-//   - ?full=1        -> READINESS: also cron heartbeats + critical env.
+//   - ?full=1        -> READINESS: also cron heartbeats, critical env and
+//                       that a stored secret decrypts.
 //                       200 ok|degraded / 503 down.
 //
 // EasyPanel's container healthcheck should use the DEFAULT (liveness):
@@ -21,6 +22,7 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { loadHeartbeatHealth } from '@/lib/observability/heartbeat';
+import { decrypt } from '@/lib/whatsapp/encryption';
 
 export const dynamic = 'force-dynamic';
 
@@ -79,6 +81,24 @@ function checkEnv(): 'ok' | 'down' {
   return required.every((k) => (process.env[k] ?? '').length > 0) ? 'ok' : 'down';
 }
 
+// Decrypts one real stored secret: catches a wrong ENCRYPTION_KEY (e.g.
+// mid-rotation) that the env-presence check can't see.
+async function checkEncryption(): Promise<'ok' | 'down' | 'unknown'> {
+  const { data, error } = await admin()
+    .from('ai_configs')
+    .select('api_key')
+    .not('api_key', 'is', null)
+    .limit(1)
+    .maybeSingle<{ api_key: string }>();
+  if (error || !data) return 'unknown';
+  try {
+    decrypt(data.api_key);
+    return 'ok';
+  } catch {
+    return 'down';
+  }
+}
+
 let cache: { at: number; env: 'ok' | 'down' } | null = null;
 
 export async function GET(request: Request) {
@@ -107,6 +127,8 @@ export async function GET(request: Request) {
     } catch {
       checks.crons = 'unknown';
     }
+    checks.encryption = await checkEncryption().catch(() => 'unknown' as const);
+    if (checks.encryption === 'down') status = 'degraded';
   }
 
   const body: HealthBody = { status, checks, ts: new Date().toISOString() };

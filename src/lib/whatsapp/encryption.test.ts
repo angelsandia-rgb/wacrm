@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { decrypt, encrypt, isLegacyFormat } from "./encryption";
+import { decrypt, decryptWithKey, encrypt, isLegacyFormat } from "./encryption";
 
 const KEY_HEX = process.env.ENCRYPTION_KEY!;
 
@@ -121,5 +121,33 @@ describe("encryption", () => {
     it("throws on a four-part blob", () => {
       expect(() => decrypt("aa:bb:cc:dd")).toThrow(/unrecognised format/);
     });
+  });
+});
+
+describe("key rotation (ENCRYPTION_KEY_PREVIOUS)", () => {
+  const OLD = crypto.randomBytes(32).toString("hex");
+  const gcmWith = (key: string, text: string) => {
+    const iv = crypto.randomBytes(12);
+    const c = crypto.createCipheriv("aes-256-gcm", Buffer.from(key, "hex"), iv);
+    const ct = c.update(text, "utf8", "hex") + c.final("hex");
+    return `${iv.toString("hex")}:${ct}:${c.getAuthTag().toString("hex")}`;
+  };
+
+  it("decrypts a value written with the previous key while it is set", () => {
+    const ct = gcmWith(OLD, "old-secret");
+    expect(() => decrypt(ct)).toThrow();
+    process.env.ENCRYPTION_KEY_PREVIOUS = OLD;
+    try {
+      expect(decrypt(ct)).toBe("old-secret");
+      expect(decrypt(encrypt("new"))).toBe("new");
+      expect(() => decrypt(gcmWith(crypto.randomBytes(32).toString("hex"), "x"))).toThrow();
+    } finally {
+      delete process.env.ENCRYPTION_KEY_PREVIOUS;
+    }
+  });
+
+  it("decryptWithKey uses only the key it is given", () => {
+    expect(decryptWithKey(gcmWith(OLD, "abc"), OLD)).toBe("abc");
+    expect(() => decryptWithKey(encrypt("abc"), OLD)).toThrow();
   });
 });
