@@ -1,6 +1,15 @@
 # Rotación de `ENCRYPTION_KEY` — plan
 
-**Estado:** planificado, **no ejecutado**. Redactado el 2026-09-23.
+**Estado:** fase 1 (código) lista el 2026-12-25: `ENCRYPTION_KEY_PREVIOUS`,
+`scripts/rotate-encryption-key.ts` y el chequeo `encryption` en
+`/api/health?full=1`. La fase 2 (operación) sigue pendiente. Redactado el
+2026-09-23.
+
+**Inventario al 2026-12-25:** 35 valores en 18 columnas, todos GCM. Desde
+septiembre se sumaron `shopify_config` (`access_token`, `client_secret`,
+`webhook_secret`, `recurrente_secret_key`, `recurrente_webhook_secret`,
+`meta_capi_token`; 1 valor cada una) y más filas de Zernio e IA. El script
+ya cubre todas, más las columnas vacías.
 
 **Motivo:** EasyPanel pasa todos los secretos como `--build-arg`, así que
 aparecen en texto plano en la lista de procesos del VPS durante cada build.

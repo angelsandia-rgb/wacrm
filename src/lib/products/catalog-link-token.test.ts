@@ -25,6 +25,20 @@ describe('catalog-link-token', () => {
     expect(verifyCatalogConversation(forged)).toBeNull();
   });
 
+  it('accepts a link signed with ENCRYPTION_KEY_PREVIOUS during a rotation', () => {
+    const current = process.env.ENCRYPTION_KEY;
+    const token = signCatalogConversation(CONV);
+    process.env.ENCRYPTION_KEY = 'b'.repeat(64);
+    try {
+      expect(verifyCatalogConversation(token)).toBeNull();
+      process.env.ENCRYPTION_KEY_PREVIOUS = current;
+      expect(verifyCatalogConversation(token)).toBe(CONV);
+    } finally {
+      process.env.ENCRYPTION_KEY = current;
+      delete process.env.ENCRYPTION_KEY_PREVIOUS;
+    }
+  });
+
   it('rejects a raw, unsigned id (old-style link)', () => {
     expect(verifyCatalogConversation(CONV)).toBeNull();
   });

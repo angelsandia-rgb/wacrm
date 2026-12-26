@@ -26,8 +26,8 @@ function key(): string {
   return k;
 }
 
-function sign(conversationId: string): string {
-  return createHmac('sha256', key())
+function sign(conversationId: string, k: string = key()): string {
+  return createHmac('sha256', k)
     .update(`catalog-conv:${conversationId}`)
     .digest('hex')
     .slice(0, SIG_LEN);
@@ -54,9 +54,8 @@ export function verifyCatalogConversation(
   const sig = token.slice(dot + 1).toLowerCase();
   if (sig.length !== SIG_LEN) return null;
 
-  const expected = sign(id);
+  // During a key rotation, links signed with the previous key stay valid.
+  const keys = [key(), process.env.ENCRYPTION_KEY_PREVIOUS].filter((k): k is string => !!k);
   const a = Buffer.from(sig);
-  const b = Buffer.from(expected);
-  if (a.length !== b.length) return null;
-  return timingSafeEqual(a, b) ? id : null;
+  return keys.some((k) => timingSafeEqual(a, Buffer.from(sign(id, k)))) ? id : null;
 }
