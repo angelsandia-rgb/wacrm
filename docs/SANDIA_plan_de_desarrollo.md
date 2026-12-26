@@ -6290,3 +6290,9 @@ ahora dice «después de responderle». Validado: typecheck, eslint, build, 3 19
 - **UI:** la tarjeta del negocio muestra la etiqueta «Pago reportado». Al abrirla, un aviso pide verificar el pago y marcar la venta como ganada. Nada se marca como ganado solo.
 - **Panel:** la tarjeta «Esta semana con Sandía», arriba en todos los paneles (general, hotel y clínica), muestra los chats atendidos por la IA, los atendidos de noche (8 p. m.–8 a. m., hora de la cuenta), los pagos reportados y las ventas confirmadas con su valor (`src/lib/dashboard/weekly-value.ts`, con test).
 - **Catálogo apagado por defecto (migración 196):** las cuentas nuevas empiezan con `catalog_delivery_mode = 'off'`. Las existentes no cambian, y los kits de hotel, clínica y dropshipping siguen poniendo su propio modo.
+
+### 2026-12-25 — Claude Code (rotación de claves, fase 1)
+
+- **Origen:** en el deploy del #459 los secretos (ENCRYPTION_KEY, service role, Gmail, Google OAuth, cron) volvieron a verse en la lista de procesos del VPS, porque EasyPanel los pasa como `--build-arg`. La rotación estaba planeada desde septiembre (`docs/ROTACION_ENCRYPTION_KEY.md`) y faltaba el código.
+- **Código:** `decrypt()` prueba `ENCRYPTION_KEY` y, si falla, `ENCRYPTION_KEY_PREVIOUS`. `encrypt()` sigue usando solo la actual. Los enlaces de catálogo firmados con la clave anterior siguen validando. Script `scripts/rotate-encryption-key.ts`: recifra las 18 columnas (35 valores, incluida Shopify), en seco por defecto, idempotente, claves solo por variables de entorno y nunca imprime valores. `/api/health?full=1` agrega `encryption`, que descifra un secreto real.
+- **Sin efecto en producción** hasta definir `ENCRYPTION_KEY_PREVIOUS`. La fase 2 es manual: secretos como variables de ejecución, deploy con las dos claves, script, quitar la anterior.
