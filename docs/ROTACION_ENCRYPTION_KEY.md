@@ -1,9 +1,9 @@
 # Rotación de `ENCRYPTION_KEY` — plan
 
-**Estado:** fase 1 (código) lista el 2026-12-25: `ENCRYPTION_KEY_PREVIOUS`,
-`scripts/rotate-encryption-key.ts` y el chequeo `encryption` en
-`/api/health?full=1`. La fase 2 (operación) sigue pendiente. Redactado el
-2026-09-23.
+**Estado:** **hecha.** Fase 1 (código) el 2026-12-25; fase 2 (operación) el
+2026-12-26: 35/35 valores recifrados y `ENCRYPTION_KEY_PREVIOUS` retirada el
+mismo día. Las rotaciones relacionadas de la sección 5 se hicieron el
+2026-12-27 (ver ahí qué quedó fuera). Redactado el 2026-09-23.
 
 **Inventario al 2026-12-25:** 35 valores en 18 columnas, todos GCM. Desde
 septiembre se sumaron `shopify_config` (`access_token`, `client_secret`,
@@ -139,3 +139,22 @@ este orden:
 
 Riesgo al 2026-09-23: acotado. La exposición fue al registro local de una
 sesión y a quien tenga acceso root al VPS, no a internet.
+
+### Hecho el 2026-12-27
+
+- **Supabase:** migrado a las claves API nuevas. `SUPABASE_SERVICE_ROLE_KEY`
+  = secret key `chatsandia_prod`; `NEXT_PUBLIC_SUPABASE_ANON_KEY` = publishable
+  key. Las claves JWT antiguas (anon y service_role) quedaron **desactivadas**
+  (Settings → API Keys → Legacy; se pueden reactivar). No se rotó el JWT
+  secret, así que ninguna sesión se cerró.
+- **Ojo:** un cambio de `NEXT_PUBLIC_*` exige **«Forzar reconstrucción»**
+  (martillo) en EasyPanel. «Implementar» o reenviar el webhook del mismo
+  commit solo reinicia el contenedor y el navegador sigue con el valor viejo.
+- **Gmail:** contraseña de aplicación nueva; la anterior se borró.
+- **Google OAuth:** secreto nuevo en `GOOGLE_CALENDAR_` y
+  `GOOGLE_SHEETS_CLIENT_SECRET`; el anterior quedó deshabilitado. Los
+  refresh tokens existentes siguen sirviendo.
+- **Sin rotar:** secretos de cron (están en texto plano dentro de los
+  `cron.job`; solo permiten adelantar barridos), VAPID (rotarlo obliga a
+  suscribirse de nuevo a las notificaciones) y `META_APP_SECRET` (todas las
+  cuentas usan Zernio; se resetea en el panel de Meta).

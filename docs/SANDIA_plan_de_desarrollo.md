@@ -6304,3 +6304,10 @@ ahora dice «después de responderle». Validado: typecheck, eslint, build, 3 19
 - **Datos (Chat Sandía):** embudo «Recorrido del cliente 2027» como predeterminado (`created_at` anterior al del embudo viejo), 3 automatizaciones por palabras clave pausadas y horario de demos en el prompt: lunes a viernes a las 6:30 o 7:30 p. m., sábados de 9 a. m. a 12 p. m.
 - **Pendiente:** reprogramar citas y recordatorio por WhatsApp.
 - **CI:** GitHub Actions no corrió entre el 7 y el 26 de diciembre porque estaba desactivado en este fork, así que «Lint, typecheck, test, build» nunca se reportaba y la regla de `main` bloqueaba los PR. Se reactiva en la pestaña Actions. Un «Run workflow» manual sobre la rama valida el código, pero GitHub no lo cuenta para el PR: tiene que lanzarlo un push a la rama.
+
+### 2026-12-27 — Claude Code (rotación de claves, fase 2)
+
+- **ENCRYPTION_KEY:** rotada el 26/12; 35/35 secretos recifrados, `ENCRYPTION_KEY_PREVIOUS` retirada. Los enlaces de catálogo viejos (9 conversaciones) resuelven por teléfono.
+- **Supabase:** la app usa la secret key `chatsandia_prod` y la publishable key; las claves JWT antiguas quedaron desactivadas (la anon vieja ya responde 401). Hubo que usar «Forzar reconstrucción» en EasyPanel para que el navegador tomara la nueva `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
+- **Gmail y Google OAuth:** contraseña de aplicación y client secret nuevos; los anteriores, borrado y deshabilitado. Verificado: login SMTP y refresh de las 4 conexiones de Calendar/Sheets.
+- **Fuera:** secretos de cron, VAPID y `META_APP_SECRET` (detalle en `docs/ROTACION_ENCRYPTION_KEY.md` §5).
