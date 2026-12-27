@@ -2368,6 +2368,61 @@ describe('dispatchInboundToAiReply — autonomous schedule_appointment', () => {
     )
   })
 
+  const demoProposal = (over: Record<string, unknown> = {}) => {
+    const start = new Date(Date.now() + 24 * 60 * 60 * 1000)
+    return {
+      text: 'Listo, tu demo queda confirmada.',
+      handoff: false,
+      markDealWon: false,
+      moveToStageName: null,
+      appointmentProposal: {
+        start: start.toISOString(),
+        end: new Date(start.getTime() + 60 * 60 * 1000).toISOString(),
+        email: 'ana@example.com',
+      },
+      ...over,
+    }
+  }
+  const sentTexts = () => h.engineSendText.mock.calls.map((c) => (c[0] as { text: string }).text).join('\n')
+
+  it('books before confirming, and only then tells the customer', async () => {
+    h.state.gcalStatus = 'connected'
+    h.loadAiConfig.mockResolvedValue(aiConfig({ autoScheduleAppointmentsEnabled: true }))
+    h.generateReply.mockResolvedValue(demoProposal())
+    h.checkFreeBusy.mockResolvedValue([])
+    h.createEvent.mockResolvedValueOnce({ eventId: 'evt-1', htmlLink: null, meetLink: 'https://meet.google.com/abc' })
+    await dispatchInboundToAiReply(ARGS)
+    expect(h.createEvent.mock.invocationCallOrder[0]).toBeLessThan(h.engineSendText.mock.invocationCallOrder[0])
+    expect(sentTexts()).toContain('queda confirmada')
+    expect(sentTexts()).toContain('https://meet.google.com/abc')
+  })
+
+  it('asks for another time, without a hand-off, when the slot was just taken', async () => {
+    h.state.gcalStatus = 'connected'
+    h.loadAiConfig.mockResolvedValue(aiConfig({ autoScheduleAppointmentsEnabled: true }))
+    const reply = demoProposal()
+    h.generateReply.mockResolvedValue(reply)
+    h.checkFreeBusy.mockResolvedValueOnce([]).mockResolvedValueOnce([
+      { start: reply.appointmentProposal.start, end: reply.appointmentProposal.end },
+    ])
+    await dispatchInboundToAiReply(ARGS)
+    expect(sentTexts()).not.toContain('confirmada')
+    expect(sentTexts()).toContain('se acaba de ocupar')
+    expect(h.state.messageInserts).not.toContainEqual(expect.objectContaining({ content_type: 'internal_note' }))
+  })
+
+  it('never confirms, and hands off, when Google Calendar rejects the event', async () => {
+    h.state.gcalStatus = 'connected'
+    h.loadAiConfig.mockResolvedValue(aiConfig({ autoScheduleAppointmentsEnabled: true }))
+    h.generateReply.mockResolvedValue(demoProposal())
+    h.checkFreeBusy.mockResolvedValue([])
+    h.createEvent.mockRejectedValueOnce(new Error('google down'))
+    await dispatchInboundToAiReply(ARGS)
+    expect(sentTexts()).not.toContain('queda confirmada')
+    expect(sentTexts()).toContain('No pude dejar agendada')
+    expect(h.state.messageInserts).toContainEqual(expect.objectContaining({ content_type: 'internal_note' }))
+  })
+
   it('skips booking when the proposed email is invalid', async () => {
     h.state.gcalStatus = 'connected'
     h.loadAiConfig.mockResolvedValue(aiConfig({ autoScheduleAppointmentsEnabled: true }))

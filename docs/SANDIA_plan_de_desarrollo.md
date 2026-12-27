@@ -6296,3 +6296,10 @@ ahora dice «después de responderle». Validado: typecheck, eslint, build, 3 19
 - **Origen:** en el deploy del #459 los secretos (ENCRYPTION_KEY, service role, Gmail, Google OAuth, cron) volvieron a verse en la lista de procesos del VPS, porque EasyPanel los pasa como `--build-arg`. La rotación estaba planeada desde septiembre (`docs/ROTACION_ENCRYPTION_KEY.md`) y faltaba el código.
 - **Código:** `decrypt()` prueba `ENCRYPTION_KEY` y, si falla, `ENCRYPTION_KEY_PREVIOUS`. `encrypt()` sigue usando solo la actual. Los enlaces de catálogo firmados con la clave anterior siguen validando. Script `scripts/rotate-encryption-key.ts`: recifra las 18 columnas (35 valores, incluida Shopify), en seco por defecto, idempotente, claves solo por variables de entorno y nunca imprime valores. `/api/health?full=1` agrega `encryption`, que descifra un secreto real.
 - **Sin efecto en producción** hasta definir `ENCRYPTION_KEY_PREVIOUS`. La fase 2 es manual: secretos como variables de ejecución, deploy con las dos claves, script, quitar la anterior.
+
+### 2026-12-26 — Claude (la agenda reserva antes de confirmar)
+
+- **Origen:** la IA enviaba «tu cita está confirmada» y después intentaba crear el evento. Si la hora ya estaba ocupada o Google Calendar fallaba, el cliente esperaba una reunión que no existía (casos del 1 y 8 de septiembre).
+- **Código:** `autoScheduleAppointment()` (`auto-reply.ts`) ahora corre justo antes del envío y devuelve el resultado. Si reservó, sale la confirmación con el enlace de Meet. Si la hora se ocupó, pide otra y no pasa a humano. Si Google falla, dice la verdad y pasa a humano. Sin reserva, el negocio no avanza de etapa. Tests en `auto-reply.test.ts`.
+- **Datos (Chat Sandía):** embudo «Recorrido del cliente 2027» como predeterminado (`created_at` anterior al del embudo viejo), 3 automatizaciones por palabras clave pausadas y horario de demos en el prompt: lunes a viernes a las 6:30 o 7:30 p. m., sábados de 9 a. m. a 12 p. m.
+- **Pendiente:** reprogramar citas y recordatorio por WhatsApp.
