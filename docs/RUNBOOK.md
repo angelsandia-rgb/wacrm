@@ -369,3 +369,4 @@ vez al mes.
   `dispatchSystemAlert` correspondiente o un heartbeat nuevo en
   `src/lib/observability/`.
 - Actualizar las secciones de arriba con lo aprendido.
+<!-- prueba de publicacion desde el VPS -->
