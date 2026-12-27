@@ -306,6 +306,25 @@ export function canonicalizeCatalogUrls(text: string, correctUrl: string): strin
 const FAKE_APPOINTMENT_FALLBACK_TEXT =
   'Ya casi tengo todo lo tuyo — dame un momento para confirmar el espacio con el equipo y te aviso apenas quede agendado. 🙌'
 
+/** Sent instead of the model's confirmation when the real booking did not
+ *  happen — the customer must never be told about a meeting that isn't on
+ *  the calendar. */
+const APPOINTMENT_SLOT_TAKEN_TEXT =
+  'Ese horario se acaba de ocupar 🙏 ¿Qué otro día y hora te queda bien?'
+const APPOINTMENT_SLOT_TAKEN_TEXT_EN =
+  'That time was just taken 🙏 What other day and time works for you?'
+const APPOINTMENT_FAILED_TEXT =
+  'No pude dejar agendada la cita en este momento. Ya avisé al equipo para que te la confirme por este chat.'
+const APPOINTMENT_FAILED_TEXT_EN =
+  'I could not book the appointment just now. I have let the team know so they can confirm it here.'
+
+type AppointmentBookingResult =
+  | { status: 'booked'; meetLink: string | null }
+  /** Same slot booked on an earlier turn: nothing to do, reply stands. */
+  | { status: 'already_booked' }
+  | { status: 'slot_taken' }
+  | { status: 'failed'; reason: string }
+
 /** Sent when the model requested a real clinic appointment mutation but
  * the database rejected it. The original success claim is never sent. */
 const CLINIC_APPOINTMENT_ACTION_FALLBACK_TEXT =
@@ -2354,6 +2373,38 @@ For airport transport, record the guest's request in nota on the relevant existi
 
     if (recommendedRoomQuestion) outboundText += ` ${recommendedRoomQuestion}`
 
+    // Book BEFORE telling the customer it is booked (same order as the
+    // clinic mutation above). This used to run after the send, so a taken
+    // slot or a Google failure left the customer waiting in a meeting that
+    // never existed (2026-09-01, 2026-09-08). Last step before the send, so
+    // no earlier return can leave a booked event the customer never hears of.
+    //
+    // Defense in depth: `buildSystemPrompt` only ever teaches the model this
+    // marker when the toggle is on (via `calendarContext`), but re-check it
+    // here too — a stray hallucination or an injected marker must never book
+    // a real appointment on an account that has this switched off.
+    let booking: AppointmentBookingResult | null = null
+    if (appointmentProposal && config.autoScheduleAppointmentsEnabled) {
+      try {
+        booking = await autoScheduleAppointment({
+          db, accountId, contactId, configOwnerUserId, proposal: appointmentProposal,
+          timeZone: calendarContext?.timeZone ?? 'UTC',
+        })
+      } catch (err) {
+        if (err instanceof OutsideAiAttentionHours) throw err
+        console.error('[ai auto-reply] autonomous schedule_appointment failed:', err)
+        booking = { status: 'failed', reason: 'falló el agendamiento' }
+      }
+      const english = isEnglishText(outboundText)
+      if (booking.status === 'slot_taken') {
+        outboundText = english ? APPOINTMENT_SLOT_TAKEN_TEXT_EN : APPOINTMENT_SLOT_TAKEN_TEXT
+      } else if (booking.status === 'failed') {
+        outboundText = english ? APPOINTMENT_FAILED_TEXT_EN : APPOINTMENT_FAILED_TEXT
+      } else if (booking.status === 'booked' && booking.meetLink && !outboundText.includes(booking.meetLink)) {
+        outboundText = `${outboundText.trim()}\n\n${english ? 'Meeting link' : 'Enlace de la reunión'}: ${booking.meetLink}`
+      }
+    }
+    const appointmentNotBooked = booking?.status === 'slot_taken' || booking?.status === 'failed'
 
     try {
       await sendReplyWithRetry({
@@ -2442,8 +2493,9 @@ For airport transport, record the guest's request in nota on the relevant existi
         conversationId,
         handoffAgentId: config.handoffAgentId,
         alreadyAssigned: Boolean(conv.assigned_agent_id),
-        summary:
-          '🤖 La IA generó una respuesta pero el envío falló (el canal/proveedor no respondió a tiempo). El cliente puede seguir esperando — revísalo y contéstale directamente.',
+        summary: booking?.status === 'booked'
+          ? '🤖 La cita SÍ quedó agendada en Google Calendar, pero falló el envío del mensaje de confirmación. Avísale al cliente por este chat.'
+          : '🤖 La IA generó una respuesta pero el envío falló (el canal/proveedor no respondió a tiempo). El cliente puede seguir esperando — revísalo y contéstale directamente.',
         transient: true,
       }).catch((hoErr) => {
         console.error('[ai auto-reply] handoff after reply-send failure also failed:', hoErr)
@@ -2534,7 +2586,7 @@ For airport transport, record the guest's request in nota on the relevant existi
         if (err instanceof OutsideAiAttentionHours) throw err
         console.error('[ai auto-reply] flagDealClosing failed:', err)
       }
-    } else if (moveToStageName) {
+    } else if (moveToStageName && !appointmentNotBooked) {
       try {
         await autoMoveDealStage({ db, accountId, contactId, conversationId, configOwnerUserId, stageName: moveToStageName, isHotel })
       } catch (err) {
@@ -2633,25 +2685,19 @@ For airport transport, record the guest's request in nota on the relevant existi
       }
     }
 
-    // Defense in depth: `buildSystemPrompt` only ever teaches the model
-    // this marker when the toggle is on (via `calendarContext` above),
-    // but re-check it here too rather than trusting that a marker in
-    // the raw output implies the account actually opted in — a stray
-    // hallucination or a customer-message injection attempt that gets
-    // the literal marker text into the reply must never book a real
-    // appointment on an account that has this switched off.
-    if (appointmentProposal && config.autoScheduleAppointmentsEnabled) {
-      try {
-        await autoScheduleAppointment({
-          db, accountId, contactId, configOwnerUserId, conversationId, proposal: appointmentProposal,
-          timeZone: calendarContext?.timeZone ?? 'UTC',
-          handoffAgentId: config.handoffAgentId,
-          alreadyAssigned: Boolean(conv.assigned_agent_id),
-        })
-      } catch (err) {
-        if (err instanceof OutsideAiAttentionHours) throw err
-        console.error('[ai auto-reply] autonomous schedule_appointment failed:', err)
-      }
+    // The customer already got a truthful message above; a person takes over.
+    // A slot that was merely taken needs nobody: the reply asked for another
+    // time and the next turn sees fresh availability.
+    if (booking?.status === 'failed') {
+      await handOffToHuman({
+        db,
+        accountId,
+        conversationId,
+        handoffAgentId: config.handoffAgentId,
+        alreadyAssigned: Boolean(conv.assigned_agent_id),
+        summary: `🤖 No se pudo agendar la cita en Google Calendar (${booking.reason}). Al cliente se le avisó que el equipo la confirmará; no se le dijo que ya estaba agendada. Alguien debe agendarla.`,
+        transient: true,
+      })
     }
 
     // Defense in depth, same reasoning as the appointment check above:
@@ -5550,61 +5596,38 @@ async function loadCalendarContext(args: {
  * `loadCalendarContext`'s snapshot — e.g. a different conversation
  * booked the same slot in between), and the email must look real.
  *
- * The model is instructed to tell the customer the appointment is
- * confirmed in the SAME reply that carries the marker (see
- * `buildSystemPrompt`'s calendar section), and that reply has already
- * been sent by the time this runs — so any failure here means the
- * customer was just told they have a meeting that doesn't actually
- * exist. Every failure path below hands the conversation off to a
- * human instead of silently dropping it (real incident, 2026-08-26 —
- * the model twice fabricated a confirmed appointment; this handles the
- * companion case where the marker WAS present but booking still
- * failed).
+ * Runs BEFORE the reply is sent. The model writes "confirmada" in the SAME
+ * reply that carries the marker (see `buildSystemPrompt`'s calendar section),
+ * so the caller only lets that text out when this returns `booked` or
+ * `already_booked`; any other result replaces it with a truthful message.
  */
 async function autoScheduleAppointment(args: {
   db: SupabaseClient
   accountId: string
   contactId: string
   configOwnerUserId: string
-  conversationId: string
   proposal: { start: string; end: string; email: string }
   /** Account's IANA timezone, for the created event's display timezone
    *  — the actual booked instant is already correct regardless (the
    *  proposal's offset-qualified datetime disambiguates it), this only
    *  affects how the event's time is labeled/rendered in Calendar. */
   timeZone: string
-  handoffAgentId: string | null
-  alreadyAssigned: boolean
-}): Promise<void> {
-  const { db, accountId, contactId, configOwnerUserId, conversationId, proposal, timeZone, handoffAgentId, alreadyAssigned } = args
-
-  const handoff = (reason: string) =>
-    handOffToHuman({
-      db,
-      accountId,
-      conversationId,
-      handoffAgentId,
-      alreadyAssigned,
-      summary: `🤖 La IA le confirmó una cita a este cliente pero no se logró agendar de verdad en Google Calendar (${reason}). Necesita que un humano la agende o le avise al cliente.`,
-      transient: true,
-    })
+}): Promise<AppointmentBookingResult> {
+  const { db, accountId, contactId, configOwnerUserId, proposal, timeZone } = args
 
   const start = new Date(proposal.start)
   const end = new Date(proposal.end)
   if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end <= start) {
     console.warn('[ai auto-reply] autonomous schedule_appointment: invalid start/end, skipping:', proposal)
-    await handoff('la fecha/hora que propuso no era válida')
-    return
+    return { status: 'failed', reason: 'la fecha/hora que propuso no era válida' }
   }
   if (start.getTime() < Date.now() - 60_000) {
     console.warn('[ai auto-reply] autonomous schedule_appointment: proposed slot is in the past, skipping:', proposal)
-    await handoff('el horario propuesto ya había pasado')
-    return
+    return { status: 'failed', reason: 'el horario propuesto ya había pasado' }
   }
   if (!EMAIL_RE.test(proposal.email)) {
     console.warn('[ai auto-reply] autonomous schedule_appointment: invalid attendee email, skipping:', proposal)
-    await handoff('el correo del asistente no era válido')
-    return
+    return { status: 'failed', reason: 'el correo del asistente no era válido' }
   }
 
   // Idempotency guard against the model re-proposing an appointment it
@@ -5635,7 +5658,7 @@ async function autoScheduleAppointment(args: {
       '[ai auto-reply] autonomous schedule_appointment: this slot is already booked for the contact, skipping re-book:',
       proposal,
     )
-    return
+    return { status: 'already_booked' }
   }
 
   let busy: { start: string; end: string }[]
@@ -5643,14 +5666,12 @@ async function autoScheduleAppointment(args: {
     busy = await checkFreeBusy(db, accountId, start.toISOString(), end.toISOString())
   } catch (err) {
     console.error('[ai auto-reply] autonomous schedule_appointment: freebusy re-check failed, skipping:', err)
-    await handoff('no se pudo verificar la disponibilidad real del calendario')
-    return
+    return { status: 'failed', reason: 'no se pudo verificar la disponibilidad real del calendario' }
   }
   const overlaps = busy.some((b) => new Date(b.start) < end && new Date(b.end) > start)
   if (overlaps) {
     console.warn('[ai auto-reply] autonomous schedule_appointment: slot is no longer free, skipping:', proposal)
-    await handoff('el horario ya no estaba disponible en el calendario real')
-    return
+    return { status: 'slot_taken' }
   }
 
   const { data: contact } = await db
@@ -5671,8 +5692,7 @@ async function autoScheduleAppointment(args: {
     })
   } catch (err) {
     console.error('[ai auto-reply] autonomous schedule_appointment: createEvent failed:', err)
-    await handoff('Google Calendar rechazó la creación del evento')
-    return
+    return { status: 'failed', reason: 'Google Calendar rechazó la creación del evento' }
   }
 
   await db.from('ai_action_log').insert({
@@ -5691,6 +5711,8 @@ async function autoScheduleAppointment(args: {
     end: end.toISOString(),
     source: 'auto_reply_autonomous',
   })
+
+  return { status: 'booked', meetLink: created.meetLink }
 }
 
 /**
