@@ -123,7 +123,7 @@
       "avgHandoffWait": "평균 사람 응대 대기 시간",
       "handoffNoneYet": "아직 AI 이관 건이 없습니다",
       "handoffAttended": "{count}건 응대 완료 (30일)",
-      "handoffPendingSuffix": " · {count}건 대기 중"
+      "handoffPendingSuffix": "{count}건 대기 중"
     },
     "quickActions": {
       "newContact": "새 연락처",

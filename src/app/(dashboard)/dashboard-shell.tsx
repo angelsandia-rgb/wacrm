@@ -1,8 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { AuthProvider, useAuth } from "@/hooks/use-auth";
+import { useTheme } from "@/hooks/use-theme";
+import { DEFAULT_THEME, availableThemes } from "@/lib/themes";
 import { Sidebar } from "@/components/layout/sidebar";
 import { Header } from "@/components/layout/header";
 import { AccountAccessAlert } from "@/components/layout/account-access-alert";
@@ -18,8 +20,19 @@ import { CommandMenu } from "@/components/layout/command-menu";
 // client components can't export Next's metadata object.
 
 function DashboardShellInner({ children }: { children: React.ReactNode }) {
-  const { user, loading } = useAuth();
+  const { user, loading, account } = useAuth();
+  const { theme, setTheme } = useTheme();
   const router = useRouter();
+  // First path segment, so a theme can style one section's backdrop.
+  const section = usePathname().split("/")[1];
+
+  // A flag-gated theme saved on this device stops applying once the
+  // account doesn't have it (flag turned off, or another company's login).
+  const themeAllowed =
+    !account || availableThemes(account.feature_flags).some((th) => th.id === theme);
+  useEffect(() => {
+    if (!themeAllowed) setTheme(DEFAULT_THEME);
+  }, [themeAllowed, setTheme]);
 
   // Sidebar drawer state — only used on mobile. On lg+ the sidebar is
   // always visible and this stays at `false` (ignored by the component).
@@ -67,7 +80,7 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
       <div className="flex flex-1 flex-col overflow-hidden">
         <Header />
         {/* Thinner horizontal padding on mobile so cards have room to breathe. */}
-        <main className="app-scroll flex-1 overflow-y-auto p-4 pb-[calc(4.25rem+env(safe-area-inset-bottom))] sm:p-6 lg:pb-6">
+        <main data-section={section} className="app-scroll flex-1 overflow-y-auto p-4 pb-[calc(4.25rem+env(safe-area-inset-bottom))] sm:p-6 lg:pb-6">
           {/* Above every page: writes are being rejected and here's why.
               Renders nothing unless the account/role failed to resolve. */}
           <AccountAccessAlert />

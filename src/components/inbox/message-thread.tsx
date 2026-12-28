@@ -242,7 +242,7 @@ const STATUS_OPTIONS: {
  * if we ever switch the asset, both spots update together.
  */
 const DOODLE_BG_CLASSES =
-  "bg-background bg-[url('/inbox-doodle.svg')] bg-repeat";
+  "inbox-canvas bg-background bg-[url('/inbox-doodle.svg')] bg-repeat";
 
 // How many messages a single fetch pulls — both the initial "open this
 // conversation" load and each "scroll to top" page of older history.

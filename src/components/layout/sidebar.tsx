@@ -268,6 +268,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
                 <li key={item.href}>
                   <Link
                     href={item.href}
+                    aria-current={isActive ? "page" : undefined}
                     className={cn(
                       // Taller on mobile so fingers can hit the row reliably (≥44px).
                       "flex items-center gap-3 rounded-md px-2.5 py-2.5 text-sm font-medium transition-colors lg:py-1.5",
@@ -295,7 +296,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
                     {showUnreadDot && (
                       <span
                         aria-label={t("unreadConversations", { count: totalUnread })}
-                        className="relative flex h-2 w-2"
+                        className="unread-dot relative flex h-2 w-2"
                       >
                         <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-75" />
                         <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
@@ -304,7 +305,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
                     {showNotificationBadge && (
                       <span
                         aria-label={t("unreadNotifications", { count: unreadNotifications })}
-                        className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground"
+                        className="unread-badge flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground"
                       >
                         {unreadNotifications > 9 ? "9+" : unreadNotifications}
                       </span>
@@ -411,6 +412,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
                 <li>
                   <Link
                     href="/admin"
+                    aria-current={pathname.startsWith("/admin") ? "page" : undefined}
                     className={cn(
                       "flex items-center gap-3 rounded-md px-2.5 py-2.5 text-sm font-medium transition-colors lg:py-1.5",
                       pathname.startsWith("/admin")
@@ -434,6 +436,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
                 <li key={item.href}>
                   <Link
                     href={item.href}
+                    aria-current={isActive ? "page" : undefined}
                     className={cn(
                       "flex items-center gap-3 rounded-md px-2.5 py-2.5 text-sm font-medium transition-colors lg:py-1.5",
                       isActive

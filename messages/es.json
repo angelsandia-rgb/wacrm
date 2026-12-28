@@ -765,7 +765,7 @@
       "avgHandoffWait": "Tiempo prom. de espera humana",
       "handoffNoneYet": "Aún no hay transferencias de la IA",
       "handoffAttended": "{count} {count, plural, =1 {transferencia atendida} other {transferencias atendidas}} (30d)",
-      "handoffPendingSuffix": " · {count} esperando ahora"
+      "handoffPendingSuffix": "{count} esperando ahora"
     },
     "quickActions": {
       "newContact": "Nuevo contacto",
