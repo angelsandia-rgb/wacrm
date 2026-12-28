@@ -194,10 +194,11 @@ export function parseGeneration(
       `${escapeRegExp(SCHEDULE_APPOINTMENT_SENTINEL_PREFIX)}(.+?)${escapeRegExp(SCHEDULE_APPOINTMENT_SENTINEL_SUFFIX)}`,
     ),
   )
-  let appointmentProposal: { start: string; end: string; email: string } | null = null
+  let appointmentProposal: GenerateResult['appointmentProposal'] = null
   if (appointmentMatch) {
-    const [start, end, email] = appointmentMatch[1].split('|').map((s) => s.trim())
-    if (start && end && email) appointmentProposal = { start, end, email }
+    const [start, end, email, ...rest] = appointmentMatch[1].split('|').map((s) => s.trim())
+    const brief = rest.filter(Boolean).join(' · ').replace(/\s+/g, ' ').slice(0, 600)
+    if (start && end && email) appointmentProposal = { start, end, email, ...(brief ? { brief } : {}) }
   }
 
   const quoteMatch = raw.match(

@@ -6311,3 +6311,9 @@ ahora dice «después de responderle». Validado: typecheck, eslint, build, 3 19
 - **Supabase:** la app usa la secret key `chatsandia_prod` y la publishable key; las claves JWT antiguas quedaron desactivadas (la anon vieja ya responde 401). Hubo que usar «Forzar reconstrucción» en EasyPanel para que el navegador tomara la nueva `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
 - **Gmail y Google OAuth:** contraseña de aplicación y client secret nuevos; los anteriores, borrado y deshabilitado. Verificado: login SMTP y refresh de las 4 conexiones de Calendar/Sheets.
 - **Fuera:** secretos de cron, VAPID y `META_APP_SECRET` (detalle en `docs/ROTACION_ENCRYPTION_KEY.md` §5).
+
+### 2026-12-27 — Claude (datos del negocio al agendar una demo)
+
+- **Origen:** en una prueba real, la IA de Chat Sandía agendó la demo sin preguntar a qué se dedica el negocio.
+- **Prompt (Chat Sandía, en la base):** nueva sección «ANTES DE AGENDAR: CONOCER EL NEGOCIO» (giro, necesidad, canales y volumen) antes de pedir correo, día y hora. Horario entre semana: 12 m., 5, 6 o 7 p. m.
+- **Código:** el marcador `schedule_appointment` acepta un cuarto segmento opcional con lo que el cliente contó de su negocio. Al reservar, se guarda como nota del contacto; no va en la descripción del evento porque el invitado la ve. Sin migración.
