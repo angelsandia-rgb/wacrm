@@ -13,6 +13,7 @@ import {
 import { createClient } from '@/lib/supabase/client';
 import type { User } from '@supabase/supabase-js';
 import { DEFAULT_CURRENCY } from '@/lib/currency';
+import { normalizeFeatureFlags, type FeatureFlag } from '@/lib/features/flags';
 import {
   canEditSettings as canEditSettingsFor,
   canManageMembers as canManageMembersFor,
@@ -75,6 +76,8 @@ interface AccountSummary {
   /** Company banner image shown at the top of the public catalog
    *  (migration 116). `null` = no banner. */
   catalog_banner_url: string | null;
+  /** Per-account feature flags (migration 156). */
+  feature_flags: FeatureFlag[];
 }
 
 /**
@@ -277,7 +280,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             // USD fallback below for older schemas where it reads null);
             // enforce_single_session added in migration 067.
             .select(
-              'id, name, default_currency, suspended_at, suspended_reason, enforce_single_session, timezone, industry_vertical, hidden_nav_keys, catalog_slug, catalog_banner_url'
+              'id, name, default_currency, suspended_at, suspended_reason, enforce_single_session, timezone, industry_vertical, hidden_nav_keys, catalog_slug, catalog_banner_url, feature_flags'
             )
             .eq('id', data.account_id)
             .maybeSingle();
@@ -303,6 +306,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 : null,
               catalog_slug: (account.catalog_slug as string | null) ?? null,
               catalog_banner_url: (account.catalog_banner_url as string | null) ?? null,
+              feature_flags: normalizeFeatureFlags(account.feature_flags),
             };
           }
         }

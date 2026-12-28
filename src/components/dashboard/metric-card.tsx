@@ -19,9 +19,12 @@ interface MetricCardProps {
   }
   /** Used instead of `delta` when the metric has a static subtitle. */
   subtitle?: string
+  /** Follows the subtitle when something waits on a person (the cielo
+   *  theme highlights it). */
+  pendingNote?: string
 }
 
-export function MetricCard({ title, value, icon: Icon, delta, subtitle }: MetricCardProps) {
+export function MetricCard({ title, value, icon: Icon, delta, subtitle, pendingNote }: MetricCardProps) {
   return (
     <div className="rounded-xl border border-border bg-card p-5">
       <div className="flex items-start justify-between">
@@ -34,7 +37,10 @@ export function MetricCard({ title, value, icon: Icon, delta, subtitle }: Metric
         {value}
       </p>
       {delta ? <DeltaRow sign={delta.sign} label={delta.label} /> : subtitle ? (
-        <p className="mt-2 text-sm text-muted-foreground">{subtitle}</p>
+        <p className="mt-2 text-sm text-muted-foreground">
+          {subtitle}
+          {pendingNote && <> · <span className="pending-note">{pendingNote}</span></>}
+        </p>
       ) : null}
     </div>
   )

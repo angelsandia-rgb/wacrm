@@ -1064,7 +1064,7 @@ export function ContactSidebar({
                             <Button
                               size="sm"
                               variant="outline"
-                              className="h-7 w-full border-emerald-700/50 bg-emerald-950/20 text-xs text-emerald-300 hover:bg-emerald-950/40"
+                              className="mark-won h-7 w-full border-emerald-700/50 bg-emerald-950/20 text-xs text-emerald-300 hover:bg-emerald-950/40"
                               disabled={busy}
                               onClick={() => setConfirmWinDeal(deal)}
                             >

@@ -13,6 +13,8 @@
  *   2. Add an entry below. The order here drives the picker grid.
  */
 
+import { hasFeature, type FeatureFlag } from "@/lib/features/flags";
+
 export const THEME_IDS = [
   "sandia",
   "blue",
@@ -21,6 +23,7 @@ export const THEME_IDS = [
   "cobalt",
   "amber",
   "rose",
+  "cielo",
 ] as const;
 
 export type ThemeId = (typeof THEME_IDS)[number];
@@ -106,6 +109,8 @@ export interface ThemeMeta {
    * theme in globals.css.
    */
   swatch: string;
+  /** Only offered to accounts with this feature flag on. */
+  flag?: FeatureFlag;
 }
 
 export const THEMES: ReadonlyArray<ThemeMeta> = [
@@ -151,7 +156,19 @@ export const THEMES: ReadonlyArray<ThemeMeta> = [
     tagline: "Bold and modern — D2C, creator-economy, lifestyle.",
     swatch: "oklch(0.645 0.22 16)",
   },
+  {
+    id: "cielo",
+    name: "Cielo",
+    tagline: "Sobrio: blanco y negro, con cielo celeste de fondo y amarillo para lo pendiente.",
+    swatch: "linear-gradient(180deg, #a9d3fd, #fff4e2)",
+    flag: "theme_cielo",
+  },
 ];
+
+/** Themes an account may pick: the open ones plus those its flags unlock. */
+export function availableThemes(flags: unknown): ThemeMeta[] {
+  return THEMES.filter((theme) => !theme.flag || hasFeature(flags, theme.flag));
+}
 
 export function isThemeId(value: unknown): value is ThemeId {
   return (

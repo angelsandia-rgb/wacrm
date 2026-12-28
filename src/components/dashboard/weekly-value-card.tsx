@@ -35,7 +35,7 @@ export function WeeklyValueCard() {
     : null
 
   return (
-    <section className="rounded-xl border border-primary/30 bg-primary/5 p-5">
+    <section className="weekly-card rounded-xl border border-primary/30 bg-primary/5 p-5">
       <h2 className="text-base font-semibold text-foreground">{t('title')}</h2>
       <div className="mt-3 grid grid-cols-2 gap-4 lg:grid-cols-4">
         {(stats ?? Array.from({ length: 4 }, () => null)).map((s, i) => (

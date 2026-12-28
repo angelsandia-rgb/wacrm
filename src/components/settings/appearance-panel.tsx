@@ -2,11 +2,12 @@
 
 import { Check, Moon, Palette, SunMoon, Sun, Type } from "lucide-react";
 
+import { useAuth } from "@/hooks/use-auth";
 import { useTheme } from "@/hooks/use-theme";
 import {
   FONT_SCALE_META,
   MODES,
-  THEMES,
+  availableThemes,
   type FontScale,
   type Mode,
   type ThemeId,
@@ -30,6 +31,7 @@ import { SettingsPanelHead } from "./settings-panel-head";
 export function AppearancePanel() {
   const { theme, setTheme, mode, setMode, fontScale, setFontScale } = useTheme();
   const t = useTranslations("Settings.appearance");
+  const { account } = useAuth();
 
   return (
     <section className="max-w-3xl animate-in fade-in-50 duration-200">
@@ -67,7 +69,7 @@ export function AppearancePanel() {
         </h3>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {THEMES.map((tObj) => (
+          {availableThemes(account?.feature_flags).map((tObj) => (
             <ThemeCard
               key={tObj.id}
               id={tObj.id}

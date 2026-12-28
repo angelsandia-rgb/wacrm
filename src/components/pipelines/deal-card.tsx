@@ -61,7 +61,7 @@ export function DealCard({
           onEdit(deal);
         }
       }}
-      className={`group relative w-full cursor-pointer rounded-xl border border-border/50 bg-muted/70 pl-4 pr-3 py-3 text-left shadow-sm outline-none transition-all ${
+      className={`deal-card group relative w-full cursor-pointer rounded-xl border border-border/50 bg-muted/70 pl-4 pr-3 py-3 text-left shadow-sm outline-none transition-all ${
         isOverlay
           ? "shadow-xl"
           : "hover:-translate-y-0.5 hover:border-border hover:bg-muted hover:shadow-lg focus-visible:ring-2 focus-visible:ring-primary"
@@ -70,7 +70,7 @@ export function DealCard({
       {/* 4px left accent bar using stage color */}
       <span
         aria-hidden
-        className="absolute left-0 top-0 h-full w-1 rounded-l-xl"
+        className="stage-bar absolute left-0 top-0 h-full w-1 rounded-l-xl"
         style={{ backgroundColor: stage?.color ?? "#94a3b8" }}
       />
 

@@ -152,7 +152,7 @@ function TemperatureColumn({
   const { setNodeRef, isOver } = useDroppable({ id: columnKey });
 
   return (
-    <div className="flex w-[85vw] min-w-[240px] max-w-[300px] shrink-0 snap-start flex-col rounded-xl border border-border bg-card/60 p-4 lg:w-auto lg:max-w-none lg:flex-1 lg:basis-[240px] lg:shrink lg:snap-none">
+    <div className="pipeline-column flex w-[85vw] min-w-[240px] max-w-[300px] shrink-0 snap-start flex-col rounded-xl border border-border bg-card/60 p-4 lg:w-auto lg:max-w-none lg:flex-1 lg:basis-[240px] lg:shrink lg:snap-none">
       <div className="-mx-4 -mt-4 h-[3px] rounded-t-xl" style={{ backgroundColor: color }} />
       <div className="flex items-center justify-between pt-3">
         <h3 className="flex items-center gap-1.5 truncate text-sm font-semibold text-foreground">

@@ -20,6 +20,10 @@ export const FEATURE_FLAGS = {
     label: 'IA solo para contactos de prueba',
     description: 'La IA responde y hace seguimientos solamente a los contactos con la etiqueta «Prueba IA». Los demás clientes los atiende el personal. Los avisos de pedidos siguen llegando a todos.',
   },
+  theme_cielo: {
+    label: 'Tema visual «Cielo»',
+    description: 'Muestra el tema Cielo en Configuración → Apariencia. Cada persona lo elige en su dispositivo; sin esta opción nadie de la empresa lo ve.',
+  },
   ai_voice_notes: {
     label: 'Notas de voz para la IA',
     description:

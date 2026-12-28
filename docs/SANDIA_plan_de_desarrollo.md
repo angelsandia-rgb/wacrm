@@ -6317,3 +6317,11 @@ ahora dice «después de responderle». Validado: typecheck, eslint, build, 3 19
 - **Origen:** en una prueba real, la IA de Chat Sandía agendó la demo sin preguntar a qué se dedica el negocio.
 - **Prompt (Chat Sandía, en la base):** nueva sección «ANTES DE AGENDAR: CONOCER EL NEGOCIO» (giro, necesidad, canales y volumen) antes de pedir correo, día y hora. Horario entre semana: 12 m., 5, 6 o 7 p. m.
 - **Código:** el marcador `schedule_appointment` acepta un cuarto segmento opcional con lo que el cliente contó de su negocio. Al reservar, se guarda como nota del contacto; no va en la descripción del evento porque el invitado la ve. Sin migración.
+
+### 2026-12-27 — Claude (tema visual «Cielo», solo para la cuenta de Chat Sandía)
+
+- **Origen:** Angel pidió aplicar al CRM el estilo de una plantilla de Figma, sobrio, con fondo celeste y sin letra «de IA».
+- **Código:** tema `cielo` (claro y oscuro) en `globals.css`: blanco y negro, cielo degradado en Panel y Pipelines, amarillo solo para lo pendiente, letra Libre Franklin. Solo aparece en Configuración → Apariencia si la cuenta tiene la función `theme_cielo`; sin ella, el CRM vuelve al tema por defecto. Tests en `themes.test.ts`. Sin migración.
+- **Cambios de marcado:** clases y atributos nuevos (`dash-frame`, `pending-note`, `aria-current`…) que solo usa este tema; los demás temas se ven igual.
+- **Fotos:** dos de la plantilla (tela y musgo) en el Panel, por decisión de Angel; la página no aclara su origen (`public/themes/cielo/CREDITS.md`).
+- **Fuera:** la pantalla de inicio de sesión, que comparten todas las empresas.

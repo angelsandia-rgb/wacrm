@@ -52,7 +52,7 @@ export function MobileTabBar({ onOpenMenu }: { onOpenMenu?: () => void }) {
                 <span className={cn("relative rounded-full px-4 py-1", active && "bg-primary-soft")}>
                   <tab.icon className="size-5" stroke={active ? 2.4 : 1.9} />
                   {showUnread && (
-                    <span className="absolute right-2 top-0 size-2.5 rounded-full border-2 border-background bg-primary" />
+                    <span className="unread-dot absolute right-2 top-0 size-2.5 rounded-full border-2 border-background bg-primary" />
                   )}
                 </span>
                 <span className="max-w-full truncate">{t(tab.labelKey)}</span>

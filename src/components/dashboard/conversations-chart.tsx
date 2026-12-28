@@ -5,6 +5,7 @@ import { MessageSquare } from 'lucide-react'
 import type { ConversationsSeriesPoint } from '@/lib/dashboard/types'
 import { EmptyState } from './empty-state'
 import { Skeleton } from './skeleton'
+import { useTheme } from '@/hooks/use-theme'
 import { cn } from '@/lib/utils'
 
 type RangeDays = 7 | 30 | 90
@@ -31,13 +32,15 @@ import { useTranslations } from 'next-intl'
 
 export function ConversationsChart({ series, loading, range, onRangeChange }: ConversationsChartProps) {
   const t = useTranslations('Dashboard.conversationsChart')
+  // "cielo" draws one thin bar per day (all messages) instead of two lines.
+  const bars = useTheme().theme === 'cielo'
   const data = series[range]
 
   // Memoise the max so per-day hover math doesn't recompute it.
   const { maxY, niceTicks } = useMemo(() => {
     const arr = data ?? []
     const max = arr.reduce(
-      (m, p) => Math.max(m, p.incoming, p.outgoing),
+      (m, p) => bars ? Math.max(m, p.incoming + p.outgoing) : Math.max(m, p.incoming, p.outgoing),
       0,
     )
     const ceil = niceCeil(max)
@@ -46,7 +49,7 @@ export function ConversationsChart({ series, loading, range, onRangeChange }: Co
     )
     // De-dupe when the series is flat 0.
     return { maxY: ceil, niceTicks: Array.from(new Set(ticks)) }
-  }, [data])
+  }, [data, bars])
 
   return (
     <section className="flex h-full flex-col rounded-xl border border-border bg-card">
@@ -84,13 +87,13 @@ export function ConversationsChart({ series, loading, range, onRangeChange }: Co
             hint={t('noActivityHint')}
           />
         ) : (
-          <LineSvg data={data} maxY={maxY} ticks={niceTicks} t={t} />
+          <LineSvg data={data} maxY={maxY} ticks={niceTicks} t={t} bars={bars} />
         )}
       </div>
 
       <footer className="flex items-center gap-4 border-t border-border px-5 py-3 text-xs text-muted-foreground">
-        <LegendDot color="#3b82f6" label={t('incoming')} />
-        <LegendDot color="#7c3aed" label={t('outgoing')} />
+        <LegendDot color="var(--series-in)" label={t('incoming')} />
+        <LegendDot color="var(--series-out)" label={t('outgoing')} />
       </footer>
     </section>
   )
@@ -104,12 +107,14 @@ function LineSvg({
   data,
   maxY,
   ticks,
-  t
+  t,
+  bars,
 }: {
   data: ConversationsSeriesPoint[]
   maxY: number
   ticks: number[]
   t: ReturnType<typeof useTranslations>
+  bars: boolean
 }) {
   // Hover state: both the snapped index AND the tooltip's pixel
   // offset inside the wrapper div. They're stored together so the
@@ -189,6 +194,10 @@ function LineSvg({
   const hovered = hover !== null ? data[hover.idx] : null
   const hoverX = hover !== null ? xFor(hover.idx) : 0
 
+  const totals = data.map((p) => p.incoming + p.outgoing)
+  const peakTotal = Math.max(0, ...totals)
+  const peakIdx = Math.max(0, totals.indexOf(peakTotal))
+
   // X-axis label strategy: show ~6 evenly-spaced labels regardless
   // of range so the axis never looks crowded.
   const labelStride = Math.max(1, Math.ceil(data.length / 6))
@@ -243,24 +252,42 @@ function LineSvg({
           ) : null,
         )}
 
-        {/* Outgoing polyline (violet) */}
-        <path
-          d={outgoingPath}
-          fill="none"
-          stroke="#7c3aed"
-          strokeWidth={2}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        {/* Incoming polyline (blue) */}
-        <path
-          d={incomingPath}
-          fill="none"
-          stroke="#3b82f6"
-          strokeWidth={2}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
+        {bars ? (
+          <>
+            {data.map((p, i) => {
+              const total = p.incoming + p.outgoing
+              if (total === 0) return null
+              return (
+                <g key={p.day} strokeWidth={data.length > 45 ? 2 : 3}>
+                  <line x1={xFor(i)} x2={xFor(i)} y1={yFor(0)} y2={yFor(total)} stroke="var(--series-out)" />
+                  <line x1={xFor(i)} x2={xFor(i)} y1={yFor(0)} y2={yFor(p.incoming)} stroke="var(--series-in)" />
+                </g>
+              )
+            })}
+            <PeakTag x={xFor(peakIdx)} y={yFor(peakTotal)} value={peakTotal} />
+          </>
+        ) : (
+          <>
+            {/* Outgoing polyline (violet) */}
+            <path
+              d={outgoingPath}
+              fill="none"
+              stroke="var(--series-out)"
+              strokeWidth={2}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            {/* Incoming polyline (blue) */}
+            <path
+              d={incomingPath}
+              fill="none"
+              stroke="var(--series-in)"
+              strokeWidth={2}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </>
+        )}
 
         {/* Hover crosshair */}
         {hover !== null && (
@@ -273,8 +300,12 @@ function LineSvg({
               stroke="var(--muted-foreground)"
               strokeDasharray="3 3"
             />
-            <circle cx={hoverX} cy={yFor(data[hover.idx].incoming)} r={3.5} fill="#3b82f6" />
-            <circle cx={hoverX} cy={yFor(data[hover.idx].outgoing)} r={3.5} fill="#7c3aed" />
+            {!bars && (
+              <>
+                <circle cx={hoverX} cy={yFor(data[hover.idx].incoming)} r={3.5} fill="var(--series-in)" />
+                <circle cx={hoverX} cy={yFor(data[hover.idx].outgoing)} r={3.5} fill="var(--series-out)" />
+              </>
+            )}
           </g>
         )}
       </svg>
@@ -302,6 +333,22 @@ function LineSvg({
         </div>
       )}
     </div>
+  )
+}
+
+/** Highlighted total over the busiest day, kept inside the viewBox. */
+function PeakTag({ x, y, value }: { x: number; y: number; value: number }) {
+  const label = value.toLocaleString()
+  const w = 16 + label.length * 7
+  const cx = Math.min(Math.max(x, PADDING.left + w / 2), VB_W - w / 2)
+  const top = Math.max(0, y - 21)
+  return (
+    <g pointerEvents="none">
+      <rect x={cx - w / 2} y={top} width={w} height={17} rx={8.5} fill="var(--attention)" />
+      <text x={cx} y={top + 9} textAnchor="middle" dominantBaseline="middle" fill="var(--attention-foreground)" className="text-[11px] font-semibold">
+        {label}
+      </text>
+    </g>
   )
 }
 

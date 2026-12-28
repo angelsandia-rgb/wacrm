@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { NextIntlClientProvider } from 'next-intl';
 import { getLocale, getMessages } from 'next-intl/server';
-import { Inter } from 'next/font/google';
+import { Inter, Libre_Franklin } from 'next/font/google';
 import Script from 'next/script';
 import { headers } from 'next/headers';
 import './globals.css';
@@ -26,6 +26,15 @@ const appFont = Inter({
   subsets: ['latin'],
   variable: '--font-sans',
   display: 'swap',
+});
+
+// Typeface of the "cielo" theme (SIL OFL). Not preloaded: only accounts
+// using that theme ever download it.
+const cieloFont = Libre_Franklin({
+  subsets: ['latin'],
+  variable: '--font-cielo',
+  display: 'swap',
+  preload: false,
 });
 
 export const metadata: Metadata = {
@@ -126,7 +135,7 @@ export default async function RootLayout({
       data-theme={DEFAULT_THEME}
       data-mode={DEFAULT_MODE}
       data-font-scale={DEFAULT_FONT_SCALE}
-      className={`${appFont.variable} h-full antialiased`}
+      className={`${appFont.variable} ${cieloFont.variable} h-full antialiased`}
       // The `theme-boot` script below rewrites `data-theme` and
       // `data-mode` on <html> from localStorage before React hydrates,
       // so for any non-default choice the client DOM intentionally
