@@ -56,6 +56,7 @@ const h = vi.hoisted(() => ({
     openDealsByPipeline: null as Record<string, { id: string; pipeline_id: string; stage_id: string } | null> | null,
     stages: [] as { id: string; name: string; is_won?: boolean }[],
     aiActionLogInserts: [] as Record<string, unknown>[],
+    contactNoteInserts: [] as Record<string, unknown>[],
     /** A `set_contact_name` is on file — the guest stated their name (hotel close requires it). */
     guestNameLogged: true,
     /** Prior successful `schedule_appointment` rows the idempotency guard
@@ -378,6 +379,14 @@ vi.mock('./admin-client', () => ({
       }
       if (table === 'pipeline_stages') {
         return selectManyChain(() => h.state.stages)
+      }
+      if (table === 'contact_notes') {
+        return {
+          insert: async (payload: Record<string, unknown>) => {
+            h.state.contactNoteInserts.push(payload)
+            return { error: null }
+          },
+        }
       }
       if (table === 'ai_action_log') {
         // Two read shapes share this table:
@@ -713,6 +722,7 @@ beforeEach(() => {
   h.state.openDealsByPipeline = null
   h.state.stages = []
   h.state.aiActionLogInserts = []
+  h.state.contactNoteInserts = []
   h.state.guestNameLogged = true
   h.state.pipeline = null
   h.state.pipelines = []
@@ -2395,6 +2405,26 @@ describe('dispatchInboundToAiReply — autonomous schedule_appointment', () => {
     expect(h.createEvent.mock.invocationCallOrder[0]).toBeLessThan(h.engineSendText.mock.invocationCallOrder[0])
     expect(sentTexts()).toContain('queda confirmada')
     expect(sentTexts()).toContain('https://meet.google.com/abc')
+  })
+
+  it('saves what the customer said about their business as a contact note, never in the event', async () => {
+    h.state.gcalStatus = 'connected'
+    h.loadAiConfig.mockResolvedValue(aiConfig({ autoScheduleAppointmentsEnabled: true }))
+    const reply = demoProposal()
+    h.generateReply.mockResolvedValue({
+      ...reply,
+      appointmentProposal: { ...reply.appointmentProposal, brief: 'Negocio: Ferretería El Sol' },
+    })
+    h.checkFreeBusy.mockResolvedValue([])
+    await dispatchInboundToAiReply(ARGS)
+    expect(h.state.contactNoteInserts).toEqual([
+      expect.objectContaining({
+        account_id: 'acct-1',
+        contact_id: 'contact-1',
+        note_text: expect.stringContaining('Ferretería El Sol'),
+      }),
+    ])
+    expect(JSON.stringify(h.createEvent.mock.calls[0][2])).not.toContain('Ferretería')
   })
 
   it('asks for another time, without a hand-off, when the slot was just taken', async () => {

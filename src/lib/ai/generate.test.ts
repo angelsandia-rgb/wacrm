@@ -380,6 +380,19 @@ describe('parseGeneration', () => {
     expect(res.text).toBe('¡Listo! Tu cita queda confirmada.')
   })
 
+  it('captures the optional business brief of a schedule-appointment marker', () => {
+    const res = parseGeneration(
+      'Listo. [[ACTION:schedule_appointment:2026-06-01T15:00:00Z|2026-06-01T16:00:00Z|ana@example.com|Negocio: El Sol. Quiere: responder rápido]]',
+    )
+    expect(res.appointmentProposal).toEqual({
+      start: '2026-06-01T15:00:00Z',
+      end: '2026-06-01T16:00:00Z',
+      email: 'ana@example.com',
+      brief: 'Negocio: El Sol. Quiere: responder rápido',
+    })
+    expect(res.text).toBe('Listo.')
+  })
+
   it('ignores a malformed schedule-appointment marker missing a part', () => {
     const res = parseGeneration('ok [[ACTION:schedule_appointment:2026-06-01T15:00:00Z|2026-06-01T16:00:00Z]]')
     expect(res.appointmentProposal).toBeNull()

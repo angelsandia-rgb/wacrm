@@ -151,8 +151,9 @@ export interface GenerateResult {
    *  (auto-reply mode only, account opted in AND Google Calendar
    *  connected), or null — see `SCHEDULE_APPOINTMENT_SENTINEL_PREFIX`.
    *  `start`/`end` are the model's own text, re-validated (parseable,
-   *  in-range, non-overlapping) before anything is booked. */
-  appointmentProposal: { start: string; end: string; email: string } | null
+   *  in-range, non-overlapping) before anything is booked. `brief` is what
+   *  the customer said about their business/need, saved as a contact note. */
+  appointmentProposal: { start: string; end: string; email: string; brief?: string } | null
   /** A quote the model wants to build from the chat itself (auto-reply
    *  mode only, catalog delivery mode 'pdf'/'photos' — see
    *  `CREATE_QUOTE_SENTINEL_PREFIX`), or null. `items` are the model's

@@ -5606,7 +5606,7 @@ async function autoScheduleAppointment(args: {
   accountId: string
   contactId: string
   configOwnerUserId: string
-  proposal: { start: string; end: string; email: string }
+  proposal: { start: string; end: string; email: string; brief?: string }
   /** Account's IANA timezone, for the created event's display timezone
    *  — the actual booked instant is already correct regardless (the
    *  proposal's offset-qualified datetime disambiguates it), this only
@@ -5703,6 +5703,19 @@ async function autoScheduleAppointment(args: {
     input: { startTime: proposal.start, endTime: proposal.end, attendeeEmail: proposal.email, source: 'auto_reply_autonomous' },
     result: { event_id: created.eventId, html_link: created.htmlLink, meet_link: created.meetLink },
   })
+
+  // What the customer said about their business, for whoever takes the
+  // meeting. A contact note, not the event description: the attendee sees
+  // that one. The booking already stands, so a failure here is only logged.
+  if (proposal.brief) {
+    const { error: noteError } = await db.from('contact_notes').insert({
+      account_id: accountId,
+      user_id: configOwnerUserId,
+      contact_id: contactId,
+      note_text: `🤖 Datos para la cita: ${proposal.brief}`,
+    })
+    if (noteError) console.error('[ai auto-reply] appointment brief note failed:', noteError)
+  }
 
   void dispatchWebhookEvent(db, accountId, 'appointment.scheduled', {
     contact_id: contactId,
