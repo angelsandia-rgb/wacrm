@@ -64,3 +64,6 @@ evals/ai/node_modules/
 # graphify knowledge graph (local, regenerable)
 graphify-out/
 .claude/settings.local.json
+
+# Local reports (may contain client data; the repo is public)
+/output/

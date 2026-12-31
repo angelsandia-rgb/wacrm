@@ -6325,3 +6325,10 @@ ahora dice «después de responderle». Validado: typecheck, eslint, build, 3 19
 - **Cambios de marcado:** clases y atributos nuevos (`dash-frame`, `pending-note`, `aria-current`…) que solo usa este tema; los demás temas se ven igual.
 - **Fotos:** dos de la plantilla (tela y musgo) en el Panel, por decisión de Angel; la página no aclara su origen (`public/themes/cielo/CREDITS.md`).
 - **Fuera:** la pantalla de inicio de sesión, que comparten todas las empresas.
+
+### 2026-12-30 — Claude Code (limpieza de código sin uso)
+
+- **Análisis:** grafo de imports de los 1,004 archivos de `src/` (compilador de TypeScript, sin dependencias nuevas), más `tsc --noUnusedLocals --noUnusedParameters`, dependencias de `package.json` y rutas de la API sin quien las llame. Resultado: 0 archivos huérfanos y 0 dependencias sin uso.
+- **Borrado:** 15 tipos y constantes que nadie importaba (clínica, flujos, `src/types`, `PAYMENT_HANDOFF_OFFER`), la ruta `GET /api/ai/business-metrics` (hecha para una pantalla que nunca existió; `loadBusinessMetrics()` sigue en uso), 3 variables sin uso y el catálogo coreano `messages/ko.json` (producción corre en español y el test obligaba a traducir cada texto nuevo).
+- **Restos del proyecto original:** fuera `CODEOWNERS` y los revisores de Dependabot (apuntaban a `@ArnasDon`); el badge de CI del README apunta a este fork.
+- **PDF:** `output/pdf/WACRM_auditoria_clinica_2026-09-09.pdf` sale del repositorio (es público) y `/output/` queda en `.gitignore`. Sigue en el historial de git.

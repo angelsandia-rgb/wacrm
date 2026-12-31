@@ -69,25 +69,6 @@ export interface AccountMember {
   joined_at: string;
 }
 
-/**
- * Outstanding invite link row. `token_hash` is intentionally
- * absent — it lives only in the DB and on the server. The
- * plaintext token is returned once at creation time and surfaced
- * via the invite URL; never re-emitted.
- */
-export interface AccountInvitation {
-  id: string;
-  account_id: string;
-  /** Roles offered via invite — owner is never offered. */
-  role: Exclude<AccountRole, "owner">;
-  created_by_user_id: string | null;
-  label: string | null;
-  created_at: string;
-  expires_at: string;
-  accepted_at: string | null;
-  accepted_by_user_id: string | null;
-}
-
 export type LeadTemperature = 'cold' | 'warm' | 'hot';
 
 export interface Contact {
@@ -157,13 +138,6 @@ export interface CustomField {
   field_type: string;
   field_options?: Record<string, unknown>;
   created_at: string;
-}
-
-export interface ContactCustomValue {
-  id: string;
-  contact_id: string;
-  custom_field_id: string;
-  value?: string;
 }
 
 export interface ContactNote {
@@ -312,32 +286,6 @@ export interface MessageReaction {
   actor_id?: string;
   emoji: string;
   created_at: string;
-}
-
-export interface WhatsAppConfig {
-  id: string;
-  user_id: string;
-  provider: 'meta' | 'zernio';
-  phone_number_id?: string;
-  waba_id?: string;
-  access_token?: string;
-  verify_token?: string;
-  zernio_api_key?: string;
-  zernio_account_id?: string;
-  status: 'connected' | 'disconnected';
-  connected_at?: string;
-  /**
-   * Set when POST /{phone_number_id}/register last succeeded. NULL
-   * means the number was saved but never actually subscribed for
-   * webhooks on Meta's side — inbound events will be silently lost.
-   * Meta-only — a Zernio-provider row never sets this (Zernio owns
-   * its own subscription server-side).
-   */
-  registered_at?: string;
-  /** Set when POST /{waba_id}/subscribed_apps last succeeded. Meta-only. */
-  subscribed_apps_at?: string;
-  /** Last error from /register; cleared on success. Meta-only. */
-  last_registration_error?: string;
 }
 
 export interface InstagramConfig {
@@ -990,55 +938,4 @@ export interface QuickReply {
   interactive_payload?: InteractiveMessagePayload | null;
   created_at: string;
   updated_at: string;
-}
-
-// ---------- CSAT (post-sale satisfaction, migration 151) ------------
-
-export type CsatSurveyStatus =
-  | 'pending'
-  | 'sent'
-  | 'responded'
-  | 'failed'
-  | 'skipped';
-
-/** One row per account — the post-sale survey settings edited in
- *  Settings → Satisfacción (CSAT). */
-export interface CsatConfig {
-  account_id: string;
-  enabled: boolean;
-  /** Approved WhatsApp template with quick-reply buttons. */
-  template_name: string | null;
-  template_language: string | null;
-  /** Number of rating buttons (1..scale). */
-  scale: 3 | 5;
-  /** Minutes to wait after `deal.won` before sending (0 = immediate). */
-  delay_minutes: number;
-  /** Don't re-survey the same contact within this many days. */
-  cooldown_days: number;
-  created_by?: string | null;
-  created_at: string;
-  updated_at: string;
-}
-
-/** One survey — queued on `deal.won`, sent by the cron, resolved when
- *  the customer taps a rating button. */
-export interface CsatSurvey {
-  id: string;
-  account_id: string;
-  contact_id: string | null;
-  deal_id: string | null;
-  conversation_id: string | null;
-  status: CsatSurveyStatus;
-  /** csat_config.scale snapshotted at send time. */
-  scale: number;
-  /** The tapped rating, 1..scale. Null until `responded`. */
-  score: number | null;
-  comment: string | null;
-  sent_message_id: string | null;
-  error: string | null;
-  skip_reason: string | null;
-  send_after: string;
-  sent_at: string | null;
-  responded_at: string | null;
-  created_at: string;
 }

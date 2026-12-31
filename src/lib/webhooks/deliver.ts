@@ -154,7 +154,7 @@ async function deliverAndLog(
     // Can't log it, but the endpoint should still get its event —
     // deliver without a tracked row rather than dropping the event.
     console.error('[webhooks] failed to create delivery log row:', insertErr);
-    await attemptDelivery(db, row, event, payload, tsSeconds);
+    await attemptDelivery(row, event, payload, tsSeconds);
     return;
   }
 
@@ -167,7 +167,6 @@ async function deliverAndLog(
  * `webhook_endpoints` — callers own the bookkeeping.
  */
 async function attemptDelivery(
-  db: SupabaseClient,
   row: EndpointRow,
   event: WebhookEvent,
   payload: string,
@@ -229,7 +228,7 @@ async function attemptAndRecord(
   payload: string,
   tsSeconds: number
 ): Promise<void> {
-  const outcome = await attemptDelivery(db, row, event, payload, tsSeconds);
+  const outcome = await attemptDelivery(row, event, payload, tsSeconds);
   const nowIso = new Date().toISOString();
 
   if (outcome.ok) {

@@ -181,12 +181,6 @@ export function isPaymentRequest(message: string | null | undefined): boolean {
   return PAYMENT_RE.test(normalizeForMatch(message ?? ''))
 }
 
-/** Step 1 of the two-step handoff protocol, worded for a payment ask. */
-export const PAYMENT_HANDOFF_OFFER =
-  '¿Desea que le comunique con un asesor de nuestro equipo para coordinar el pago? 😊'
-export const PAYMENT_HANDOFF_OFFER_EN =
-  'Would you like me to connect you with a team member to arrange the payment? 😊'
-
 /** "¿tiene fotos?", "mándeme imágenes", "¿cómo es la suite?", "quiero
  *  verla", "pics / photos / pictures" (accents already stripped). */
 const PHOTO_REQUEST_RE =
