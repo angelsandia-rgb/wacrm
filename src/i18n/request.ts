@@ -5,7 +5,7 @@ export default getRequestConfig(async () => {
   // instance serves Guatemalan businesses, so Spanish is the native
   // language, not a translation layered on top. Override with
   // NEXT_PUBLIC_APP_LOCALE for a future fork that needs a different
-  // default (e.g. 'en', 'ko').
+  // default (e.g. 'en').
   const locale = process.env.NEXT_PUBLIC_APP_LOCALE || 'es';
 
   let messages;

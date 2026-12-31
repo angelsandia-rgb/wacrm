@@ -53,7 +53,7 @@ export function ActivityFeed({ items, loading }: ActivityFeedProps) {
   // smaller option doesn't already show. With PAGE_SIZES=[5,10,20,50]:
   // "10" is useful only once we've loaded ≥6 items, "20" once ≥11, etc.
   // The smallest option is always enabled.
-  const isSizeUseful = (size: PageSize, i: number) =>
+  const isSizeUseful = (_size: PageSize, i: number) =>
     i === 0 || totalLoaded > PAGE_SIZES[i - 1]
 
   return (
